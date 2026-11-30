@@ -21,7 +21,12 @@ const ROTATE_MS = 3500;
 
 export default function AnnouncementBar({ messages = DEFAULT_MESSAGES }) {
   const [promo, setPromo] = React.useState(null);
-  React.useEffect(() => { setPromo(activePromo()); }, []);
+  React.useEffect(() => {
+    const refreshPromo = () => { setPromo(activePromo()); };
+    refreshPromo();
+    const timer = setInterval(refreshPromo, 60_000);
+    return () => clearInterval(timer);
+  }, []);
   messages = promo ? [promo.banner, ...messages.filter(message => !/code /i.test(message))] : messages;
   const [index, setIndex] = React.useState(0);
 

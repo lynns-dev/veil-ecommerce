@@ -7,7 +7,12 @@ import { activePromo } from '../lib/promos';
 // since storefront pages are statically built.
 export function useActivePromo() {
   const [promo, setPromo] = useState(null);
-  useEffect(() => { setPromo(activePromo()); }, []);
+  useEffect(() => {
+    const refreshPromo = () => { setPromo(activePromo()); };
+    refreshPromo();
+    const timer = setInterval(refreshPromo, 60_000);
+    return () => clearInterval(timer);
+  }, []);
   return promo;
 }
 

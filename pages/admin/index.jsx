@@ -48,6 +48,7 @@ const FUNNEL_RANGE_LABELS = {
 const STAGE_LABELS = {
   browsing: 'Browsing',
   cart_open: 'Cart open',
+  checkout: 'At checkout',
   checkout_shipping: 'Checkout — Shipping',
   checkout_payment: 'Checkout — Payment',
   purchased: 'Just purchased',
@@ -418,7 +419,7 @@ export default function AdminDashboard() {
   }, [loadDashboard, funnelRange, revenueDate]);
 
   React.useEffect(() => {
-    const poll = () => fetch('/api/admin/live').then((r) => r.json()).then(setLive).catch(() => {});
+    const poll = () => fetch('/api/admin/live').then((r) => r.json()).then((data) => { if (data && typeof data.count === 'number') setLive(data); }).catch(() => {});
     poll();
     const interval = setInterval(poll, LIVE_POLL_MS);
     return () => clearInterval(interval);
@@ -1761,7 +1762,7 @@ const stageBarSeg = { height: '100%', transition: 'width .3s ease' };
 const STAGE_BAR_COLORS = [
   'rgba(20,20,20,0.2)', 'rgba(20,20,20,0.4)',
   'rgba(20,20,20,0.65)', 'rgba(20,20,20,0.85)',
-  T.accent,
+  'rgba(20,20,20,0.95)', T.accent,
 ];
 // display is intentionally left out of these two and set in CSS instead
 // (.visitor-head-row/.visitor-row below) — an inline `display` would always
