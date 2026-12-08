@@ -19,8 +19,7 @@ export default function ShippingPolicy() {
 
       <PolicySection title="Delivery estimates">
         <p>
-          Most orders arrive within 3–5 business days of being placed. This is an estimate, not a guarantee — carrier
-          delays can occasionally push delivery outside this window.
+          Most orders in the contiguous U.S. arrive within 3–5 business days of being placed. Puerto Rico delivery may take 10 days or longer in transit. These are estimates, not guarantees.
         </p>
       </PolicySection>
 
