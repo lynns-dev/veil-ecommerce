@@ -1,3 +1,4 @@
+import OnePageCheckout from '../components/OnePageCheckout';
 const STRIPE_ONLY = process.env.NEXT_PUBLIC_STRIPE_CHECKOUT_ENABLED === 'true';
 import StripeCheckoutButton from '../components/StripeCheckoutButton';
 import CheckoutDiscount from '../components/CheckoutDiscount';
@@ -257,6 +258,8 @@ export default function CheckoutPage() {
   const [email, setEmail] = React.useState(savedProgress?.email ?? '');
   const [newsletter, setNewsletter] = React.useState(savedProgress?.newsletter ?? true);
   const [shipping, setShipping] = React.useState(savedProgress?.shipping ?? EMPTY_ADDRESS);
+  const [sameBilling, setSameBilling] = React.useState(true);
+  const [billing, setBilling] = React.useState(EMPTY_ADDRESS);
 
   // Payment — Square's Card element renders its own number/expiry/CVC/
   // postal-code fields into #square-card-container; the returned Card
@@ -456,6 +459,22 @@ export default function CheckoutPage() {
   }, [step]);
 
   const addressEntered = Boolean(shipping.address.trim() && shipping.city.trim() && shipping.state && shipping.zip.trim());
+  const stripeAddressReady = addressEntered && Boolean(shipping.name?.trim()) &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  const separateBillingReady = [billing.name, billing.address, billing.city, billing.state, billing.zip].every(value => value?.trim());
+  const { name: stripeName, address: stripeLine1, apt: stripeLine2, city: stripeCity, state: stripeState, zip: stripeZip, phone: stripePhone } = shipping;
+  React.useEffect(() => {
+    if (!STRIPE_ONLY) return;
+    if (!stripeAddressReady) {
+      if (step === 2) setStep(1);
+      return;
+    }
+    if (step !== 2) {
+      const timer = setTimeout(() => setStep(2), 550);
+      return () => clearTimeout(timer);
+    }
+  }, [stripeAddressReady, step, email, stripeName, stripeLine1, stripeLine2, stripeCity, stripeState, stripeZip, stripePhone]);
+
 
   // Mounts Apple Pay / Google Pay as soon as the Square SDK is ready (which
   // only happens on Step 2, per the effect above — shipping is always
@@ -759,6 +778,83 @@ export default function CheckoutPage() {
   };
 
   if (!hydrated || cart.length === 0) return null;
+
+  if (STRIPE_ONLY) {
+    const oneInput = { ...bigInput, height: 52, padding: '0 13px', border: '1px solid #aaa', borderRadius: 6, fontFamily: 'inherit' };
+    const oneTitle = { ...stepTitle, fontFamily: 'inherit' };
+    const oneLabel = { fontSize: 14, margin: '16px 0 8px', fontWeight: 600, color: T.ink };
+    const section = { marginTop: 24 };
+    const paymentReady = stripeAddressReady && stripeReady && (sameBilling || separateBillingReady);
+    return (
+      <OnePageCheckout total={grandTotal} summary={<OrderItemsPanel cart={cart} subtotal={subtotal} giftValue={giftValue} hasGift={hasGift}
+        totalSavings={totalSavings} shippingCost={shippingCost} addressEntered={addressEntered} grandTotal={grandTotal}
+        discountCode={discountCode} setDiscountCode={setDiscountCode} discountMessage={discountMessage} setDiscountMessage={setDiscountMessage}
+        appliedDiscount={appliedDiscount} clearDiscount={clearDiscount} handleApplyDiscount={handleApplyDiscount} />}>
+        <form onSubmit={async (e) => {
+          e.preventDefault();
+          if (submitting || !paymentReady) return;
+          setError('');
+          await stripeSubmitRef.current?.();
+        }} onKeyDown={(e) => {
+          if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox') e.preventDefault();
+        }}>
+          <div ref={setExpressTarget} />
+          <fieldset disabled={submitting} style={{ padding: 0, border: 0, margin: 0, minWidth: 0 }}>
+            <section aria-labelledby="checkout-contact">
+              <h1 id="checkout-contact" style={oneTitle}>Contact</h1>
+              <input type="email" placeholder="Email" aria-label="Email" value={email} onChange={(e) => setEmail(e.target.value)}
+                onBlur={handleEmailBlur} style={{ ...oneInput, marginTop: 12 }} autoComplete="email" required />
+              <label style={checkboxLabel}>
+                <input type="checkbox" checked={newsletter} onChange={(e) => setNewsletter(e.target.checked)} />
+                Email me with news and offers
+              </label>
+            </section>
+            <section style={section} aria-labelledby="checkout-delivery">
+              <h2 id="checkout-delivery" style={oneTitle}>Delivery</h2>
+              <label htmlFor="checkout-country" style={{ display: 'block', ...oneLabel }}>Country/Region</label>
+              <select id="checkout-country" defaultValue="United States" style={{ ...oneInput, marginBottom: 8 }}>
+                <option>United States</option>
+              </select>
+              <AddressFields value={shipping} onChange={setShipping} idPrefix="ship" inputStyle={oneInput} compact />
+              <h3 style={oneLabel}>Shipping method</h3>
+              {shipping.state === 'PR' && <p style={{ color: T.soft, fontSize: 13, marginBottom: 10 }}>Puerto Rico delivery may take 10 days or longer in transit.</p>}
+              <div style={{ border: '1px solid #b8b8b8', borderRadius: 6, padding: '13px 12px', background: '#fafafa', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                {addressEntered ? <><span>{shipping.state === 'PR' ? 'Standard shipping to Puerto Rico' : 'Standard shipping'}</span><strong>{shippingCost === 0 ? 'Free' : `$${shippingCost.toFixed(2)}`}</strong></> : <span>Enter your shipping address to see available shipping methods.</span>}
+              </div>
+            </section>
+          </fieldset>
+          <section style={section} aria-labelledby="checkout-payment">
+            <h2 id="checkout-payment" style={oneTitle}>Payment</h2>
+            <p style={{ fontSize: 14, color: T.soft, margin: '5px 0 12px' }}>All transactions are secure and encrypted.</p>
+            {stripeAddressReady && expressTarget ? <StripeCheckoutButton
+              expressTarget={expressTarget} onePage openDelay={650} submitRef={stripeSubmitRef} onReady={setStripeReady}
+              onBusy={setSubmitting} disabled={submitting} onError={setError}
+              getPayload={() => ({ items: cart, email: email.trim(), shipping, amount: grandTotal,
+                billing: sameBilling ? undefined : billing, discountCode: appliedDiscount?.code || '', freeShipping: shippingCost === 0, shippingProtection: 0,
+                eventId: generateEventId(), attribution: getStoredAttribution(), sessionId: getSessionId(), url: window.location.href })} />
+              : <div style={{ border: '1px solid #b8b8b8', borderRadius: 6, padding: 13, background: '#fafafa' }}>
+                <strong>Credit or debit card</strong><p style={{ color: T.soft, margin: '5px 0 0', fontSize: 13 }}>Enter your email and delivery address to load secure payment and available wallets.</p>
+              </div>}
+            <fieldset disabled={submitting} style={{ padding: 0, border: 0, margin: 0, minWidth: 0 }}>
+              <h3 style={oneLabel}>Billing address</h3>
+              <label style={{ ...checkboxLabel, marginTop: 0 }}>
+                <input type="checkbox" checked={sameBilling} onChange={(e) => setSameBilling(e.target.checked)} />
+                Use shipping address as billing address
+              </label>
+              {!sameBilling && <div style={{ marginTop: 12 }}>
+                <AddressFields value={billing} onChange={setBilling} idPrefix="bill" inputStyle={oneInput} compact />
+              </div>}
+            </fieldset>
+          </section>
+          {error && <p role="alert" ref={errorRef} style={errorText}>{error}</p>}
+          <button type="submit" disabled={submitting || !paymentReady}
+            style={{ ...bigButton, height: 54, borderRadius: 6, marginTop: 22, opacity: submitting || !paymentReady ? 0.6 : 1 }}>
+            {submitting ? 'Processing…' : 'Pay now'}
+          </button>
+        </form>
+      </OnePageCheckout>
+    );
+  }
 
   return (
     <div className={STRIPE_ONLY ? 'one-page-checkout' : undefined}>
