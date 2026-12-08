@@ -327,6 +327,16 @@ export default function CheckoutPage() {
   const [discountCode, setDiscountCode] = React.useState('');
   const [discountMessage, setDiscountMessage] = React.useState('');
   const [receiptOpen, setReceiptOpen] = React.useState(false);
+  const [expressTarget, setExpressTarget] = React.useState(null);
+  // Go back to delivery validation before reinitializing Stripe after edits.
+  const editDelivery = (setter, value) => {
+    if (STRIPE_ONLY && step === 2) {
+      setError('');
+      setStep(1);
+      setStripeReady(false);
+    }
+    setter(value);
+  };
   const [submitting, setSubmitting] = React.useState(false);
   const [stripeReady, setStripeReady] = React.useState(false);
   const stripeSubmitRef = React.useRef(null);
@@ -350,6 +360,7 @@ export default function CheckoutPage() {
   // to a short Step 2 can leave the shopper staring at empty space below
   // the fold with no visible change.
   React.useEffect(() => {
+    if (STRIPE_ONLY) return;
     formTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step]);
@@ -750,7 +761,7 @@ export default function CheckoutPage() {
   if (!hydrated || cart.length === 0) return null;
 
   return (
-    <div>
+    <div className={STRIPE_ONLY ? 'one-page-checkout' : undefined}>
       <header className="desktop-topbar" style={topbar}>
         <div style={{ ...S.wrap, display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 64 }}>
           <Link href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none' }}>
@@ -774,13 +785,13 @@ export default function CheckoutPage() {
           <LockIcon style={{ color: T.soft, flexShrink: 0 }} />
           <img src="/images/veil-logo-black.png" alt="VEIL" style={{ height: 16, width: 'auto' }} />
         </Link>
-        <button type="button" onClick={() => setReceiptOpen(true)} style={mobileTotalButton}>
+        {!STRIPE_ONLY && <button type="button" onClick={() => setReceiptOpen(true)} style={mobileTotalButton}>
           <span style={{ fontFamily: T.sans, fontSize: 16, fontWeight: 700, textDecoration: 'underline', textUnderlineOffset: 3 }}>${grandTotal.toFixed(2)}</span>
           <span style={{ fontSize: 10, color: T.soft }}>▾</span>
-        </button>
+        </button>}
       </header>
 
-      {receiptOpen && (
+      {!STRIPE_ONLY && receiptOpen && (
         <div style={receiptOverlay} onClick={() => setReceiptOpen(false)}>
           <div style={receiptSheet} onClick={(e) => e.stopPropagation()}>
             <div style={receiptHead}>
@@ -845,6 +856,8 @@ export default function CheckoutPage() {
               is hidden under 861px), so keeping it here too on desktop
               would just duplicate it above the shipping form. */}
           <div className="mobile-order-summary">
+            <details open={STRIPE_ONLY ? undefined : true} className={STRIPE_ONLY ? 'summary-disclosure' : 'legacy-summary'}>
+              {STRIPE_ONLY && <summary><span>Order summary</span><strong>${grandTotal.toFixed(2)}</strong></summary>}
             <OrderItemsPanel
               cart={cart}
               subtotal={subtotal}
@@ -862,8 +875,10 @@ export default function CheckoutPage() {
               clearDiscount={clearDiscount}
               handleApplyDiscount={handleApplyDiscount}
             />
+            </details>
           </div>
 
+          {STRIPE_ONLY && <div ref={setExpressTarget} />}
           <form
             onSubmit={handleStepSubmit}
             // Defense in depth alongside the discount-code field's own
@@ -876,55 +891,68 @@ export default function CheckoutPage() {
               if (step === 2 && e.key === 'Enter' && e.target.type !== 'submit') e.preventDefault();
             }}
           >
-            {step === 1 && (
-              <section style={{ marginTop: 28 }}>
-                <h1 style={stepTitle}>Where should we send your order?</h1>
+            {(STRIPE_ONLY || step === 1) && (
+              <section className={STRIPE_ONLY ? 'delivery-section' : undefined} style={{ marginTop: STRIPE_ONLY ? 0 : 28 }}>
+                {!STRIPE_ONLY && <h1 style={stepTitle}>Where should we send your order?</h1>}
+                <fieldset disabled={STRIPE_ONLY && submitting} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+                  <div className="checkout-delivery-fields">
+                    <div className="contact-block" style={{ marginTop: STRIPE_ONLY ? 0 : 26 }}>
+                      {STRIPE_ONLY ? <h1 style={stepTitle}>Contact</h1> : <p style={fieldGroupLabel}>Contact</p>}
+                      <input
+                        type="email"
+                        aria-label="Email"
+                        placeholder="Email"
+                        value={email}
+                        onChange={(e) => editDelivery(setEmail, e.target.value)}
+                        onBlur={handleEmailBlur}
+                        style={STRIPE_ONLY ? stripeInput : bigInput}
+                        autoComplete="email"
+                        required
+                      />
+                      <label style={checkboxLabel}>
+                        <input type="checkbox" checked={newsletter} onChange={(e) => setNewsletter(e.target.checked)} />
+                        Email me with news and offers
+                      </label>
+                    </div>
+                    <div className="address-block" style={{ marginTop: STRIPE_ONLY ? 0 : 30 }}>
+                      {STRIPE_ONLY ? <h2 style={stepTitle}>Delivery</h2> : <p style={fieldGroupLabel}>Shipping address</p>}
+                      {STRIPE_ONLY && (
+                        <div className="country-box">Country/region <span>United States</span></div>
+                      )}
+                      <AddressFields value={shipping} onChange={(address) => editDelivery(setShipping, address)} idPrefix="ship" inputStyle={STRIPE_ONLY ? stripeInput : bigInput} />
+                    </div>
+                    {!STRIPE_ONLY && (
+                      <div className="country-block" style={{ marginTop: 26 }}>
+                        <p style={fieldGroupLabel}>Country</p>
+                        <select value="United States" readOnly style={{ ...bigInput, color: T.soft }}>
+                          <option>United States</option>
+                        </select>
+                      </div>
+                    )}
+                  </div>
+                </fieldset>
 
-                <div style={{ marginTop: 30 }}>
-                  <p style={fieldGroupLabel}>Shipping address</p>
-                  <AddressFields value={shipping} onChange={setShipping} idPrefix="ship" inputStyle={bigInput} />
-                </div>
-
-                <div style={{ marginTop: 26 }}>
-                  <p style={fieldGroupLabel}>Country</p>
-                  <select value="United States" readOnly style={{ ...bigInput, color: T.soft }}>
-                    <option>United States</option>
-                  </select>
-                </div>
-
-                <div style={{ marginTop: 26 }}>
-                  <p style={fieldGroupLabel}>Contact</p>
-                  <input
-                    type="email"
-                    placeholder="Email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    onBlur={handleEmailBlur}
-                    style={bigInput}
-                    autoComplete="email"
-                    required
-                  />
-                  <label style={checkboxLabel}>
-                    <input type="checkbox" checked={newsletter} onChange={(e) => setNewsletter(e.target.checked)} />
-                    Email me with news and offers
-                  </label>
-                </div>
-
-                {error && <p ref={errorRef} style={errorText}>{error}</p>}
-
-                <button type="submit" style={{ ...bigButton, marginTop: 24 }}>
-                  Continue to final step
-                </button>
-
-                <div className="mobile-reviews-carousel">
-                  <ReviewsCarousel reviews={FEATURED_REVIEWS} />
-                </div>
+                {!STRIPE_ONLY && step === 1 && (
+                  <>
+                    {error && <p ref={errorRef} style={errorText}>{error}</p>}
+                    <button type="submit" style={{ ...bigButton, marginTop: 24 }}>Continue to final step</button>
+                    <div className="mobile-reviews-carousel"><ReviewsCarousel reviews={FEATURED_REVIEWS} /></div>
+                  </>
+                )}
               </section>
             )}
 
+            {STRIPE_ONLY && step === 1 && (
+              <section className="payment-section" aria-labelledby="stripe-payment-title">
+                <h2 id="stripe-payment-title" style={stepTitle}>Payment</h2>
+                <p className="payment-helper">Confirm your contact and delivery details to load secure payment options.</p>
+                {error && <p ref={errorRef} role="alert" style={errorText}>{error}</p>}
+                <button type="submit" className="checkout-pay" style={bigButton}>Continue to payment</button>
+              </section>
+            )}
             {step === 2 && (
-              <section style={{ marginTop: 28 }}>
-                <h1 style={stepTitle}>How do you want to pay?</h1>
+              <section className={STRIPE_ONLY ? 'payment-section' : undefined} style={STRIPE_ONLY ? undefined : { marginTop: 28 }}>
+                {STRIPE_ONLY ? <h2 style={stepTitle}>Payment</h2> : <h1 style={stepTitle}>How do you want to pay?</h1>}
                 <p style={{ fontSize: 13, color: T.soft, marginTop: 10 }}>All transactions are secure and encrypted.</p>
 
                 {!STRIPE_ONLY && <>
@@ -1033,7 +1061,7 @@ export default function CheckoutPage() {
                 </div>
 
                 </>}
-                <StripeCheckoutButton submitRef={stripeSubmitRef} onReady={setStripeReady} onBusy={setSubmitting} disabled={submitting} onError={setError} getPayload={() => ({ items: cart, email, shipping, amount: grandTotal, discountCode: appliedDiscount?.code || '', freeShipping: shippingCost === 0, shippingProtection: 0, eventId: generateEventId(), attribution: getStoredAttribution(), sessionId: getSessionId(), url: window.location.href })} />
+                {(!STRIPE_ONLY || expressTarget) && <StripeCheckoutButton expressTarget={expressTarget} submitRef={stripeSubmitRef} onReady={setStripeReady} onBusy={setSubmitting} disabled={submitting} onError={setError} getPayload={() => ({ items: cart, email, shipping, amount: grandTotal, discountCode: appliedDiscount?.code || '', freeShipping: shippingCost === 0, shippingProtection: 0, eventId: generateEventId(), attribution: getStoredAttribution(), sessionId: getSessionId(), url: window.location.href })} />}
 
                 <div style={{ marginTop: 20 }}>
                   <p style={fieldGroupLabel}>Billing address</p>
@@ -1053,11 +1081,11 @@ export default function CheckoutPage() {
                 {error && <p ref={errorRef} style={errorText}>{error}</p>}
 
                 <div style={{ display: 'flex', gap: 12, marginTop: 24 }}>
-                  <button type="button" onClick={() => goToStep(1)} style={bigButtonSecondary} disabled={submitting}>
+                  {!STRIPE_ONLY && <button type="button" onClick={() => goToStep(1)} style={bigButtonSecondary} disabled={submitting}>
                     Back
-                  </button>
-                  <button type="submit" disabled={submitting || !(STRIPE_ONLY ? stripeReady : squareReady)} style={{ ...bigButton, flex: 1, opacity: submitting || !(STRIPE_ONLY ? stripeReady : squareReady) ? 0.6 : 1 }}>
-                    {submitting ? 'Processing…' : `Complete Order — $${grandTotal.toFixed(2)}`}
+                  </button>}
+                  <button type="submit" className={STRIPE_ONLY ? 'checkout-pay' : undefined} disabled={submitting || !(STRIPE_ONLY ? stripeReady : squareReady)} style={{ ...bigButton, flex: 1, opacity: submitting || !(STRIPE_ONLY ? stripeReady : squareReady) ? 0.6 : 1 }}>
+                    {submitting ? 'Processing…' : STRIPE_ONLY ? 'Pay now' : `Complete Order — $${grandTotal.toFixed(2)}`}
                   </button>
                 </div>
 
@@ -1077,7 +1105,8 @@ export default function CheckoutPage() {
           </form>
         </div>
 
-        <aside className="order-summary" style={summaryCol}>
+        <aside className="order-summary" style={STRIPE_ONLY ? stripeSummaryCol : summaryCol}>
+          {STRIPE_ONLY && <h2 style={stepTitle}>Order summary</h2>}
           <div style={{ maxHeight: 340, overflowY: 'auto', marginBottom: 20 }}>
             {cart.map((item) => (
               <div key={item.id} style={summaryItem}>
@@ -1174,6 +1203,24 @@ export default function CheckoutPage() {
         @media (max-width: 480px) {
           .reassurance-grid { grid-template-columns: 1fr; }
         }
+        .checkout-delivery-fields { display: flex; flex-direction: column; }
+        .country-block { order: 1; }
+        .one-page-checkout .checkout-grid { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 0 !important; max-width: 1120px !important; }
+        .one-page-checkout .form-col { min-width: 0; padding: 36px 38px; }
+        .one-page-checkout .checkout-delivery-fields { gap: 28px; }
+        .one-page-checkout .contact-block > input { margin-top: 12px; }
+        .checkout-delivery-fields .address-block { order: -1; }
+        .one-page-checkout .address-block { order: 0; }
+        .one-page-checkout .country-box { display: block; margin: 12px 0; padding: 8px 12px; color: #605750; border: 1px solid #b8b8b8; border-radius: 8px; font-size: 12px; }
+        .one-page-checkout .country-box span { display: block; color: #171512; font-size: 15px; margin-top: 2px; }
+        .one-page-checkout .payment-section { margin-top: 28px; }
+        .one-page-checkout .payment-helper { color: #605750; font-size: 14px; }
+        .one-page-checkout .checkout-pay { border-radius: 8px !important; height: 54px !important; margin-top: 4px; }
+        .legacy-summary > summary { display: none; }
+        .summary-disclosure > summary { display: flex; justify-content: space-between; align-items: center; min-height: 52px; gap: 12px; cursor: pointer; font-size: 14px; list-style: none; }
+        .summary-disclosure > summary::-webkit-details-marker { display: none; }
+        .summary-disclosure > summary > span::after { content: " ▾"; }
+        .summary-disclosure[open] > summary > span::after { content: " ▴"; }
         .order-summary { display: block; }
         @media (min-width: 861px) {
           .order-summary {
@@ -1190,6 +1237,10 @@ export default function CheckoutPage() {
           .checkout-grid { grid-template-columns: 1fr; }
           .desktop-topbar { display: none; }
           .mobile-topbar { display: flex; }
+          .one-page-checkout .checkout-grid { grid-template-columns: minmax(0,1fr); }
+          .one-page-checkout .form-col { padding: 0 20px 28px; border-right: 0 !important; }
+          .one-page-checkout .mobile-order-summary { margin: 0 -20px 24px; padding: 0 20px; background: #f8f7f5; border-bottom: 1px solid #e3dfd9; }
+          .summary-disclosure[open] { padding-bottom: 16px; }
           .order-summary { display: none; }
           .form-col { padding: 32px 25px; }
           .mobile-reviews-carousel { display: block; margin-top: 20px; }
@@ -1280,6 +1331,8 @@ const bigInput = {
   width: '100%', height: 58, padding: '0 18px', border: `1px solid ${T.fieldLine}`, background: T.white,
   fontFamily: T.sans, fontSize: 16, fontWeight: 400, color: T.ink, outline: 'none', boxSizing: 'border-box', borderRadius: 14,
 };
+const stripeInput = { ...bigInput, height: 50, borderRadius: 8, padding: '0 12px' };
+const stripeSummaryCol = { ...summaryCol, background: '#f8f7f5', minWidth: 0 };
 const bigButton = {
   ...S.btnFill, width: '100%', height: 60, borderRadius: 14, justifyContent: 'center',
   fontSize: 15, letterSpacing: 'normal', textTransform: 'none', fontWeight: 700,
