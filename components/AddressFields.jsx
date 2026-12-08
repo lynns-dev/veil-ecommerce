@@ -5,7 +5,7 @@ import { fetchAddressSuggestions } from '../lib/addressAutocomplete';
 export const US_STATES = [
   'AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'FL', 'GA', 'HI', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA',
   'ME', 'MD', 'MA', 'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ', 'NM', 'NY', 'NC', 'ND', 'OH', 'OK',
-  'OR', 'PA', 'RI', 'SC', 'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA', 'WV', 'WI', 'WY',
+  'OR', 'PA', 'PR', 'RI', 'SC', 'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA', 'WV', 'WI', 'WY',
 ];
 
 // Shared shipping/billing address form used by checkout.jsx,
@@ -60,6 +60,8 @@ export default function AddressFields({
   // correct it, and yanking the fields away again mid-edit would be hostile.
   const [showCityState, setShowCityState] = React.useState(false);
   const zipRequestRef = React.useRef(0);
+  const latestValue = React.useRef(value);
+  latestValue.current = value;
 
   React.useEffect(() => {
     const onDocClick = (e) => {
@@ -88,6 +90,7 @@ export default function AddressFields({
   };
 
   const handleSelect = (suggestion) => {
+    zipRequestRef.current += 1;
     onChange({
       ...value,
       address: suggestion.address,
@@ -104,6 +107,7 @@ export default function AddressFields({
     const zip = e.target.value.replace(/[^\d]/g, '').slice(0, 5);
     // City/State are cleared alongside an edited ZIP so a stale pair from
     // the previous ZIP can never ride along with the new one.
+    const requestId = ++zipRequestRef.current;
     onChange({ ...value, zip, city: '', state: '' });
 
     if (zip.length !== 5) {
@@ -113,8 +117,6 @@ export default function AddressFields({
 
     // Guards against an earlier, slower lookup landing after a later one
     // and overwriting the newer ZIP's city/state.
-    const requestId = zipRequestRef.current + 1;
-    zipRequestRef.current = requestId;
     setZipStatus('loading');
     try {
       const res = await fetch(`/api/zip-lookup?zip=${zip}`);
@@ -122,7 +124,7 @@ export default function AddressFields({
       if (!res.ok) throw new Error('lookup failed');
       const { city, state } = await res.json();
       if (!city || !state) throw new Error('incomplete');
-      onChange({ ...value, zip, city, state });
+      onChange({ ...latestValue.current, zip, city, state });
       setZipStatus('resolved');
     } catch {
       if (zipRequestRef.current !== requestId) return;
@@ -200,7 +202,7 @@ export default function AddressFields({
           <input placeholder="City" value={value.city} onChange={set('city')} style={inputStyle} autoComplete={`${section} address-level2`} required />
           <select value={value.state} onChange={set('state')} style={inputStyle} autoComplete={`${section} address-level1`} required>
             <option value="">State</option>
-            {US_STATES.map((s) => <option key={s} value={s}>{s}</option>)}
+            {US_STATES.map((s) => <option key={s} value={s}>{s === 'PR' ? 'Puerto Rico' : s}</option>)}
           </select>
         </div>
       )}

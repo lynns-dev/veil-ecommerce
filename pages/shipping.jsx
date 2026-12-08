@@ -4,7 +4,7 @@ import PolicyLayout, { PolicySection } from '../components/PolicyLayout';
 export default function ShippingPolicy() {
   return (
     <PolicyLayout title="Shipping Policy" path="/shipping" updated="July 2026">
-      <p>We currently ship to addresses within the United States only.</p>
+      <p>We currently ship to U.S. addresses, including Puerto Rico.</p>
 
       <PolicySection title="Processing time">
         <p>
@@ -19,8 +19,7 @@ export default function ShippingPolicy() {
 
       <PolicySection title="Delivery estimates">
         <p>
-          Most orders arrive within 3–5 business days of being placed. This is an estimate, not a guarantee — carrier
-          delays can occasionally push delivery outside this window.
+          Most orders in the contiguous U.S. arrive within 3–5 business days of being placed. Puerto Rico delivery may take 10 days or longer in transit. These are estimates, not guarantees.
         </p>
       </PolicySection>
 

@@ -21,7 +21,7 @@
 const US_STATE_CODES = new Set([
   'AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'FL', 'GA', 'HI', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA',
   'ME', 'MD', 'MA', 'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ', 'NM', 'NY', 'NC', 'ND', 'OH', 'OK',
-  'OR', 'PA', 'RI', 'SC', 'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA', 'WV', 'WI', 'WY', 'DC',
+  'OR', 'PA', 'PR', 'RI', 'SC', 'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA', 'WV', 'WI', 'WY', 'DC',
 ]);
 
 function clean(str) {
@@ -35,21 +35,26 @@ function normalizeState(raw) {
   return US_STATE_CODES.has(value) ? value : '';
 }
 
+function isPuertoRicoZip(zip) {
+  return /^00[679]\d{2}$/.test(zip);
+}
+
 async function fromZippopotam(zip) {
-  const res = await fetch(`https://api.zippopotam.us/us/${zip}`);
+  const isPuertoRico = isPuertoRicoZip(zip);
+  const res = await fetch(`https://api.zippopotam.us/${isPuertoRico ? 'pr' : 'us'}/${zip}`);
   if (!res.ok) return null;
   const data = await res.json();
   const place = (data?.places || [])[0];
   if (!place) return null;
   const city = clean(place['place name']);
-  const state = normalizeState(place['state abbreviation'] || place.state);
+  const state = isPuertoRico ? 'PR' : normalizeState(place['state abbreviation'] || place.state);
   return city && state ? { city, state } : null;
 }
 
 async function fromMapbox(zip) {
   const token = process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN;
   if (!token) return null;
-  const params = new URLSearchParams({ access_token: token, country: 'US', types: 'postcode', limit: '1' });
+  const params = new URLSearchParams({ access_token: token, country: isPuertoRicoZip(zip) ? 'PR' : 'US', types: 'postcode', limit: '1' });
   const res = await fetch(`https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(zip)}.json?${params}`);
   if (!res.ok) return null;
   const data = await res.json();
@@ -58,7 +63,7 @@ async function fromMapbox(zip) {
   const context = feature.context || [];
   const city = clean(context.find((c) => c.id?.startsWith('place.'))?.text);
   const region = context.find((c) => c.id?.startsWith('region.'));
-  const state = normalizeState(region?.short_code || region?.text);
+  const state = isPuertoRicoZip(zip) ? 'PR' : normalizeState(region?.short_code || region?.text);
   return city && state ? { city, state } : null;
 }
 

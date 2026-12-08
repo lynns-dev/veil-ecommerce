@@ -920,6 +920,7 @@ export default function CheckoutPage() {
                         <div className="country-box">Country/region <span>United States</span></div>
                       )}
                       <AddressFields value={shipping} onChange={(address) => editDelivery(setShipping, address)} idPrefix="ship" inputStyle={STRIPE_ONLY ? stripeInput : bigInput} />
+                      {shipping.state === 'PR' && <p style={{ color: T.soft, fontSize: 13, marginTop: 8 }}>Puerto Rico delivery may take 10 days or longer in transit.</p>}
                     </div>
                     {!STRIPE_ONLY && (
                       <div className="country-block" style={{ marginTop: 26 }}>
