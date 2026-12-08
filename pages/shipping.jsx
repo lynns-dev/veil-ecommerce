@@ -4,7 +4,7 @@ import PolicyLayout, { PolicySection } from '../components/PolicyLayout';
 export default function ShippingPolicy() {
   return (
     <PolicyLayout title="Shipping Policy" path="/shipping" updated="July 2026">
-      <p>We currently ship to addresses within the United States only.</p>
+      <p>We currently ship to U.S. addresses, including Puerto Rico.</p>
 
       <PolicySection title="Processing time">
         <p>
