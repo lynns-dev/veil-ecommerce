@@ -100,7 +100,12 @@ export default function AddressFields({
     });
     setSuggestions([]);
     setOpen(false);
-    if (suggestion.city && suggestion.state) setZipStatus('resolved');
+    if (suggestion.city && US_STATES.includes(suggestion.state)) {
+      setZipStatus('resolved');
+    } else {
+      setZipStatus('failed');
+      setShowCityState(true);
+    }
   };
 
   const handleZipChange = async (e) => {
