@@ -1,5 +1,6 @@
 import { exposedExperiments } from '../lib/experiments';
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { paymentFetch } from '../lib/paymentFetch';
 import { T } from '../lib/theme';
 let stripeScript;
@@ -17,7 +18,7 @@ function loadStripe() {
 }
 const orderKey = p => JSON.stringify([p.amount, p.items, p.email, p.shipping, p.discountCode, p.freeShipping, p.shippingProtection]);
 const contact = shipping => ({ name: shipping.name || `${shipping.firstName || ''} ${shipping.lastName || ''}`.trim(), address: { line1: shipping.address, line2: shipping.apt || '', city: shipping.city, state: shipping.state, postal_code: shipping.zip, country: 'US' } });
-export default function StripeCheckoutButton({ getPayload, disabled, onError, onBusy, onReady, submitRef }) {
+export default function StripeCheckoutButton({ getPayload, disabled, onError, onBusy, onReady, submitRef, expressTarget }) {
   const [failed, setFailed] = React.useState(false);
   const [expressAvailable, setExpressAvailable] = React.useState(false);
   const paymentMount = React.useRef(null);
@@ -89,12 +90,15 @@ export default function StripeCheckoutButton({ getPayload, disabled, onError, on
     }
   }
   if (!enabled) return null;
-  return <div style={{ width: '100%', marginTop: 20 }}>
+  const expressPanel = (
     <div style={{ display: expressAvailable ? 'block' : 'none', marginBottom: 20 }}>
       <p style={{ fontSize: 12, color: T.soft, textAlign: 'center', margin: '0 0 10px' }}>Express checkout</p>
       <div ref={expressMount} />
-      <p style={{ fontSize: 12, color: T.soft, textAlign: 'center', margin: '14px 0 0' }}>or pay by card</p>
+      <p style={{ fontSize: 12, color: T.soft, textAlign: 'center', margin: '14px 0 0' }}>or</p>
     </div>
+  );
+  return <div style={{ width: '100%', marginTop: 20 }}>
+    {expressTarget ? createPortal(expressPanel, expressTarget) : expressPanel}
     <div style={{ border: `1.5px solid ${T.ink}`, borderRadius: 14, background: '#fff', overflow: 'hidden' }}>
       <div style={{ padding: 18, borderBottom: `1px solid ${T.line}`, fontWeight: 700, fontSize: 16 }}>Credit or Debit Card</div>
       <div style={{ padding: '16px 18px' }}>
