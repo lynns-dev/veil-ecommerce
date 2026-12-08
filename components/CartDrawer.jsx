@@ -1,5 +1,4 @@
 const STRIPE_ONLY = process.env.NEXT_PUBLIC_STRIPE_CHECKOUT_ENABLED === 'true';
-import SaleCallout from './SaleCallout';
 import { paymentFetch } from '../lib/paymentFetch';
 import React from 'react';
 import Link from 'next/link';
@@ -24,12 +23,9 @@ const FREE_SHIP_AT = FREE_SHIPPING_THRESHOLD;
 
 export default function CartDrawer({
   cart, open, onClose, remove, setQty, total, add, clear,
-  appliedDiscount, applyDiscount, clearDiscount, codeDiscountAmount, discountedTotal,
+  appliedDiscount,  codeDiscountAmount, discountedTotal,
 }) {
   const router = useRouter();
-  const [discountCode, setDiscountCode] = React.useState('');
-  const [discountMessage, setDiscountMessage] = React.useState('');
-  const [discountSubmitting, setDiscountSubmitting] = React.useState(false);
   const [applePayReady, setApplePayReady] = React.useState(false);
   const [shopPayReady, setShopPayReady] = React.useState(false);
   const [payError, setPayError] = React.useState('');
@@ -58,24 +54,6 @@ export default function CartDrawer({
   }, [open, cart.length, appliedDiscount, codeDiscountAmount]);
   const hasPuff = cart.some((i) => i.id === 'puff');
 
-  React.useEffect(() => {
-    if (appliedDiscount) setDiscountCode(appliedDiscount.code);
-  }, [appliedDiscount]);
-
-  const handleApplyDiscount = async () => {
-    if (!discountCode.trim()) return;
-    setDiscountSubmitting(true);
-    setDiscountMessage('Checking…');
-    const data = await applyDiscount(discountCode);
-    setDiscountSubmitting(false);
-    if (data.valid) {
-      setDiscountMessage(`Code "${data.code}" applied.`);
-    } else if (data.error) {
-      setDiscountMessage('Could not check that code — please try again.');
-    } else {
-      setDiscountMessage('That code isn’t valid.');
-    }
-  };
 
   const freeShipping = total >= FREE_SHIP_AT;
   // Shipping is only truly known once there's an address, but Apple Pay
@@ -333,27 +311,6 @@ export default function CartDrawer({
           )}
         </div>
 
-        {cart.length > 0 && (
-          <div style={{ marginTop: 16, flexShrink: 0 }}>
-            <SaleCallout appliedDiscount={appliedDiscount} onApply={applyDiscount} />
-            <div style={{ display: 'flex', gap: 10 }}>
-              <input
-                placeholder="Discount code"
-                value={discountCode}
-                onChange={(e) => {
-                  setDiscountCode(e.target.value);
-                  if (appliedDiscount) clearDiscount();
-                  setDiscountMessage('');
-                }}
-                style={discountInput}
-              />
-              <button type="button" style={S.btnOutline} onClick={handleApplyDiscount} disabled={discountSubmitting}>Apply</button>
-            </div>
-            {discountMessage && (
-              <p style={{ fontSize: 12, color: appliedDiscount ? T.ink : '#a13d2b', marginTop: 6 }}>{discountMessage}</p>
-            )}
-          </div>
-        )}
 
         <div style={{ borderTop: `1px solid ${T.line}`, paddingTop: 20, marginTop: 16, flexShrink: 0 }}>
           <div style={summaryRow}>
@@ -483,10 +440,6 @@ const upsellAddBtn = {
   background: 'none', padding: '8px 14px', cursor: 'pointer', fontFamily: T.sans, flexShrink: 0,
 };
 
-const discountInput = {
-  flex: 1, height: 44, padding: '0 14px', border: `1px solid ${T.line}`, background: T.white,
-  fontFamily: T.sans, fontSize: 13, color: T.ink, outline: 'none', boxSizing: 'border-box',
-};
 
 const summaryRow = { display: 'flex', justifyContent: 'space-between', fontSize: 13, padding: '4px 0' };
 const orDivider = { display: 'flex', alignItems: 'center', gap: 12, margin: '14px 0' };
