@@ -40,8 +40,8 @@ const ASSISTANT_ENABLED = false;
 //     (see pages/offer.jsx) with no Header or CartDrawer and a single
 //     hand-off CTA. Dropping the site's own promo bar on top of them would
 //     work against that design.
-// Checkout deliberately keeps it — the free-gift line is worth reinforcing
-// while someone is deciding whether to finish.
+// Keep the Shopify-style Stripe checkout free of store announcements.
+const STRIPE_ONLY = process.env.NEXT_PUBLIC_STRIPE_CHECKOUT_ENABLED === 'true';
 const ANNOUNCEMENT_EXCLUDED_PREFIXES = ['/admin', '/offer', '/switch-to-veil'];
 
 const HEARTBEAT_MS = 10000;
@@ -238,7 +238,7 @@ export default function App({ Component, pageProps }) {
   const signupPopupEnabled = !SIGNUP_POPUP_EXCLUDED_PREFIXES.some((p) => router.pathname.startsWith(p));
   const assistantEnabled = ASSISTANT_ENABLED
     && !ASSISTANT_EXCLUDED_PREFIXES.some((p) => router.pathname.startsWith(p));
-  const showAnnouncement = !ANNOUNCEMENT_EXCLUDED_PREFIXES.some((p) => router.pathname.startsWith(p));
+  const showAnnouncement = !(STRIPE_ONLY && router.pathname === '/checkout') && !ANNOUNCEMENT_EXCLUDED_PREFIXES.some((p) => router.pathname.startsWith(p));
 
   return (
     <CartProvider>

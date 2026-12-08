@@ -43,10 +43,11 @@ export const US_STATES = [
 // in rather than hardcoded.
 export default function AddressFields({
   value, onChange, idPrefix, inputStyle,
-  rowClass2 = 'row-2',
+  rowClass2 = 'row-2', compact = false,
 }) {
   const set = (field) => (e) => onChange({ ...value, [field]: e.target.value });
   const section = idPrefix === 'bill' ? 'billing' : 'shipping';
+  const fieldGap = compact ? 8 : 14;
 
   const [suggestions, setSuggestions] = React.useState([]);
   const [open, setOpen] = React.useState(false);
@@ -150,7 +151,7 @@ export default function AddressFields({
         autoComplete={`${section} name`}
         required
       />
-      <div ref={wrapRef} style={{ position: 'relative', marginTop: 14 }}>
+      <div ref={wrapRef} style={{ position: 'relative', marginTop: fieldGap }}>
         <input
           placeholder="Address"
           value={value.address}
@@ -172,13 +173,13 @@ export default function AddressFields({
           </ul>
         )}
       </div>
-      <input placeholder="Apartment, suite, etc. (optional)" value={value.apt} onChange={set('apt')} style={{ ...inputStyle, marginTop: 14 }} autoComplete={`${section} address-line2`} />
+      <input placeholder="Apartment, suite, etc. (optional)" value={value.apt} onChange={set('apt')} style={{ ...inputStyle, marginTop: fieldGap }} autoComplete={`${section} address-line2`} />
 
       <input
         placeholder="ZIP code"
         value={value.zip}
         onChange={handleZipChange}
-        style={{ ...inputStyle, marginTop: 14 }}
+        style={{ ...inputStyle, marginTop: fieldGap }}
         autoComplete={`${section} postal-code`}
         inputMode="numeric"
         maxLength={5}
@@ -203,7 +204,7 @@ export default function AddressFields({
           these must be present whenever they're the shopper's own
           responsibility to fill in. */}
       {cityStateVisible && (
-        <div className={rowClass2} style={{ marginTop: 14 }}>
+        <div className={rowClass2} style={{ marginTop: fieldGap }}>
           <input placeholder="City" value={value.city} onChange={set('city')} style={inputStyle} autoComplete={`${section} address-level2`} required />
           <select value={value.state} onChange={set('state')} style={inputStyle} autoComplete={`${section} address-level1`} required>
             <option value="">State</option>
@@ -216,7 +217,7 @@ export default function AddressFields({
         placeholder="Phone (optional)"
         value={value.phone}
         onChange={set('phone')}
-        style={{ ...inputStyle, marginTop: 14 }}
+        style={{ ...inputStyle, marginTop: fieldGap }}
         autoComplete={`${section} tel`}
         id={idPrefix ? `${idPrefix}-phone` : undefined}
       />
