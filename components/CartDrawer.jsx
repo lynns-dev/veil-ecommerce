@@ -13,13 +13,12 @@ import { fbTrack, generateEventId } from '../lib/fbPixel';
 import { getStoredAttribution } from '../lib/attribution';
 import { getSessionId } from '../lib/session';
 import { getIdentity } from '../lib/identity';
-import { shippingFor, FREE_SHIPPING_THRESHOLD } from '../lib/shipping';
+import { shippingFor } from '../lib/shipping';
 import { useVariant, exposeExperiment } from '../lib/experiments';
 import { useAllReviews } from '../lib/useReviews';
 
 const SHOP_PAY_CONTAINER_ID = 'cart-shop-pay-button';
 
-const FREE_SHIP_AT = FREE_SHIPPING_THRESHOLD;
 
 export default function CartDrawer({
   cart, open, onClose, remove, setQty, total, add, clear,
@@ -36,7 +35,6 @@ export default function CartDrawer({
   // Split test cart_trust: star rating across all products + guarantee.
   const trustVariant = useVariant('cart_trust');
   const ctaVariant = useVariant('cart_checkout_cta_v1');
-  const shippingVariant = useVariant('cart_shipping_clarity_v1');
   const discountVariant = useVariant('cart_discount_confirmation_v1');
   const allReviews = useAllReviews();
   const reviewTotals = React.useMemo(() => {
@@ -48,14 +46,12 @@ export default function CartDrawer({
   React.useEffect(() => {
     if (!open || cart.length === 0) return;
     exposeExperiment('cart_checkout_cta_v1');
-    exposeExperiment('cart_shipping_clarity_v1');
     // Both arms require a successfully applied code: measure only eligible carts.
     if (appliedDiscount && codeDiscountAmount > 0) exposeExperiment('cart_discount_confirmation_v1');
   }, [open, cart.length, appliedDiscount, codeDiscountAmount]);
   const hasPuff = cart.some((i) => i.id === 'puff');
 
 
-  const freeShipping = total >= FREE_SHIP_AT;
   // Shipping is only truly known once there's an address, but Apple Pay
   // from here has to commit to a number before opening its sheet — this
   // mirrors the checkout pages' own rule (lib/shipping.js).
@@ -220,15 +216,6 @@ export default function CartDrawer({
     };
   }, [open, cart.length]);
 
-  // The gift is no longer something to earn — checkout adds the Tassel to
-  // every order (pages/checkout.jsx), and the promo bar now says so on every
-  // page, so the old "add $X more for a free scented tassel gift" copy was
-  // telling shoppers to spend more for something they already had. Free
-  // shipping is the only remaining threshold, so the bar tracks just that.
-  const progressPct = Math.min(100, (total / FREE_SHIP_AT) * 100);
-  const progressMessage = freeShipping
-    ? 'Free shipping unlocked — and your free scented tassel is included.'
-    : `Add $${(FREE_SHIP_AT - total).toFixed(2)} more for free shipping. Your free scented tassel is already included.`;
 
   return (
     <>
@@ -254,10 +241,7 @@ export default function CartDrawer({
 
         {cart.length > 0 && (
           <div style={{ marginBottom: 24, flexShrink: 0 }}>
-            <p style={{ fontSize: 12, color: T.ink, marginBottom: 8 }}>{progressMessage}</p>
-            <div style={progressTrack}>
-              <div style={{ ...progressFill, width: `${progressPct}%` }} />
-            </div>
+            <p style={{ fontSize: 12, color: T.ink, marginBottom: 8 }}>Your free scented tassel is included.</p>
           </div>
         )}
 
@@ -332,15 +316,9 @@ export default function CartDrawer({
               <span style={{ color: T.green, fontWeight: 700 }}>−${totalSavings.toFixed(2)}</span>
             </div>
           )}
-          {shippingVariant === 'shipping' && cart.length > 0 ? (
-            <>
-              <div style={summaryRow}><span style={{ color: T.soft }}>Shipping</span><span>{shippingCost === 0 ? 'FREE' : `$${shippingCost.toFixed(2)}`}</span></div>
-              <p style={shippingNote}>Taxes, if applicable, shown at checkout.</p>
-            </>
-          ) : <p style={shippingNote}>{freeShipping ? 'Free shipping' : 'Shipping and taxes calculated at checkout'}</p>}
           <div style={{ display: 'flex', justifyContent: 'space-between', margin: '14px 0 18px' }}>
-            <span style={S.label}>{shippingVariant === 'shipping' && cart.length > 0 ? 'Estimated total' : 'Total'}</span>
-            <span style={{ fontFamily: T.serif, fontWeight: 300, fontSize: 24 }}>${(shippingVariant === 'shipping' && cart.length > 0 ? grandTotal : discountedTotal).toFixed(2)}</span>
+            <span style={S.label}>Merchandise total</span>
+            <span style={{ fontFamily: T.serif, fontWeight: 300, fontSize: 24 }}>${discountedTotal.toFixed(2)}</span>
           </div>
           {trustVariant === 'trust' && cart.length > 0 && (
             <div style={trustBox}>
@@ -430,8 +408,6 @@ const itemImg = {
 
 const subscribeNote = { fontSize: 11, color: T.soft, marginTop: 3, letterSpacing: '0.02em' };
 
-const progressTrack = { position: 'relative', height: 4, background: T.paper, marginTop: 2 };
-const progressFill = { position: 'absolute', top: 0, left: 0, bottom: 0, background: T.ink, transition: 'width .3s ease' };
 
 const upsellSection = { background: T.paper, padding: '18px 16px', marginTop: 12 };
 const upsellCard = { display: 'flex', alignItems: 'center', gap: 14 };
@@ -445,5 +421,4 @@ const summaryRow = { display: 'flex', justifyContent: 'space-between', fontSize:
 const orDivider = { display: 'flex', alignItems: 'center', gap: 12, margin: '14px 0' };
 const orDividerLine = { flex: 1, height: 1, background: T.line };
 const orDividerText = { fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', color: T.soft };
-const shippingNote = { fontSize: 11, color: T.soft, marginTop: 8, letterSpacing: '0.02em' };
 const trustBox = { border: `1px solid ${T.line}`, padding: '10px 12px', margin: '0 0 12px', fontSize: 13, lineHeight: 1.5, color: T.ink, textAlign: 'center' };
