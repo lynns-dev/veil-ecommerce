@@ -61,7 +61,7 @@ const stripe = () => ({ checkout: { sessions: { create: async (params, options) 
   return { id: `cs_test_${created.length}`, client_secret: 'mock_secret', livemode: false };
 }, retrieve: async (id, params) => { retrieveParams = { id, ...params }; return retrievedSession; } } } });
 const mocked = {
-  crypto: mock({ default: { randomUUID: () => `ref_${++references}`, createHash: () => ({ update: () => ({ digest: () => 'example_hash' }) }) } }),
+  crypto: mock({ default: { randomUUID: () => `00000000-0000-4000-8000-${String(++references).padStart(12, '0')}`, createHash: () => ({ update: () => ({ digest: () => 'example_hash' }) }) } }),
   ipFilter: mock({ isExcludedTraffic: () => false, isExcludedIp: () => false, isOutsideServiceArea: () => false }),
   journeys: mock({ visitorIdFrom: () => null }),
   stripeExperimentPurchase: mock({ snapshotExperimentAttribution: () => null, recordStripeExperimentPurchase: async () => {} }),
@@ -160,3 +160,24 @@ assert.equal(orders.length, 1, 'return and webhook do not double-record');
 retrievedSession = { ...retrievedSession, metadata: { origin: 'https://other.example.test' } };
 await assert.rejects(status(paid.id, {}), /belongs to another store/);
 console.log('PASS: Dashboard-driven methods; redirect contact guard; confirmed-only completion; pending/failed/expired return states.');
+
+const upfront = await start({ ...blankForm, checkoutFlow: 'delivery' });
+assert.equal(upfront.code, 200);
+const { params } = created.at(-1);
+const { deliveryReference, sessionId } = upfront.data;
+assert.equal(params.customer_email, undefined);
+assert.equal(params.phone_number_collection, undefined);
+assert.deepEqual(Array.from(params.shipping_address_collection.allowed_countries), ['US', 'PR']);
+assert.equal(params.line_items[0].price_data.unit_amount, 3300);
+assert.equal(params.payment_method_types, undefined);
+const phone = { checkoutFlow: 'delivery_phone', phone: '555-0199', deliveryReference, sessionId };
+assert.equal((await start(phone, 'https://attacker.test')).code, 403);
+assert.equal((await start({ ...phone, sessionId: 'cs_test_other' })).code, 404);
+assert.equal((await start(phone)).code, 200);
+const paidCard = { id: sessionId, client_reference_id: deliveryReference, payment_intent: 'pi_early_card',
+  livemode: false, payment_status: 'paid', currency: 'usd', amount_total: 3300, metadata: { origin } };
+await assert.rejects(fulfill.namespace.completeStripeSession(paidCard, {}), /missing verified delivery/);
+await fulfill.namespace.completeStripeSession({ ...paidCard, customer_details: { email: 'buyer@example.test' },
+  collected_information: { shipping_details: pr } }, {});
+assert.equal(orders.find(order => order.id === 'pi_early_card').shipping.phone, phone.phone);
+console.log('PASS blank card checkout uses canonical total and keeps optional phone; paid card without valid delivery cannot fulfill.');
