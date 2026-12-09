@@ -42,6 +42,6 @@ assert.ok(!endpoint.includes('cancel_url:'));
 assert.ok(endpoint.includes('clientSecret: session.client_secret'));
 console.log('Native Elements session configuration guards passed.');
 
-assert.ok(endpoint.includes("allowed_payment_method_types: ['card', 'link']"));
+assert.ok(!endpoint.includes('allowed_payment_method_types:'));
 assert.ok(!/(?:^|[ ,])payment_method_types:/.test(endpoint));
 console.log('Current API payment method schema passed.');
