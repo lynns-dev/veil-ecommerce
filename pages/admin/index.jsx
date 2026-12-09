@@ -1,3 +1,4 @@
+import LiveShopChatAdmin from '../../components/LiveShopChatAdmin';
 import StripeTrackingSync from '../../components/StripeTrackingSync';
 import AdminInbox from '../../components/AdminInbox';
 import React from 'react';
@@ -1289,6 +1290,7 @@ export default function AdminDashboard() {
         )}
 
         {activeTab === 'visitors' && <VisitorsTab />}
+        {activeTab === 'live-chat' && <LiveShopChatAdmin />}
         {activeTab === 'subscribers' && <SubscribersTab />}
         <div style={{ display: activeTab === 'inbox' ? 'block' : 'none' }}><AdminInbox onCount={setInboxNew} /></div>
         </main>
@@ -1807,6 +1809,7 @@ const ADMIN_TABS = [
   ['dashboard', 'Dashboard'],
   ['orders', 'Orders'],
   ['visitors', 'Visitors'],
+  ['live-chat', 'Live Chat'],
   ['subscribers', 'Subscribers'],
   ['subscriptions', 'Subscriptions'],
   ['reviews', 'Reviews'],
