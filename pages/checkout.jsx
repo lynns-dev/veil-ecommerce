@@ -246,6 +246,11 @@ function ReviewsCarousel({ reviews }) {
 }
 
 export default function CheckoutPage() {
+  const walletBoot = React.useMemo(() => {
+    let settle;
+    const mounted = new Promise(resolve => { settle = resolve; });
+    return { mounted, settle };
+  }, []);
   const router = useRouter();
   const { cart, total, hydrated, clear, add, appliedDiscount, applyDiscount, clearDiscount: clearCartDiscount, codeDiscountAmount, discountedTotal } = useCart();
   // Split tests (lib/experiments.js): reached checkout with something in the bag.
@@ -801,7 +806,7 @@ export default function CheckoutPage() {
           if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox') e.preventDefault();
         }}>
           <ExpressStripeCheckout amount={discountedTotal + shippingFor(total)} items={cart} discountCode={appliedDiscount?.code || ''}
-            freeShipping={shippingFor(total) === 0} disabled={submitting} onBusy={setSubmitting}
+            freeShipping={shippingFor(total) === 0} disabled={submitting} onBusy={setSubmitting} onSettled={walletBoot.settle}
             getContext={() => ({ eventId: generateEventId(), url: window.location.href, attribution: getStoredAttribution(), sessionId: getSessionId() })} />
           <fieldset disabled={submitting} style={{ padding: 0, border: 0, margin: 0, minWidth: 0 }}>
             <section aria-labelledby="checkout-contact">
@@ -830,7 +835,7 @@ export default function CheckoutPage() {
           <section style={section} aria-labelledby="checkout-payment">
             <h2 id="checkout-payment" style={oneTitle}>Payment</h2>
             <p style={{ fontSize: 14, color: T.soft, margin: '5px 0 12px' }}>All transactions are secure and encrypted.</p>
-            <DeferredStripePayment
+            <DeferredStripePayment walletMounted={walletBoot.mounted}
               submitRef={stripeSubmitRef} onReady={setStripeReady} onBusy={setSubmitting} disabled={submitting} onError={setError}
               getBillingAddress={() => sameBilling ? shipping : separateBillingReady ? billing : null}
               getPayload={() => ({ items: cart, email: email.trim(), shipping, amount: discountedTotal + shippingFor(total),
