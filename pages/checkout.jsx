@@ -1,6 +1,7 @@
 import OnePageCheckout from '../components/OnePageCheckout';
 const STRIPE_ONLY = process.env.NEXT_PUBLIC_STRIPE_CHECKOUT_ENABLED === 'true';
 import StripeCheckoutButton from '../components/StripeCheckoutButton';
+import ExpressStripeCheckout from '../components/ExpressStripeCheckout';
 import CheckoutDiscount from '../components/CheckoutDiscount';
 import { paymentFetch } from '../lib/paymentFetch';
 import ShopPayWallet from '../components/ShopPayWallet';
@@ -342,6 +343,7 @@ export default function CheckoutPage() {
   };
   const [submitting, setSubmitting] = React.useState(false);
   const [stripeReady, setStripeReady] = React.useState(false);
+  const [earlyExpressAvailable, setEarlyExpressAvailable] = React.useState(false);
   const stripeSubmitRef = React.useRef(null);
   const [error, setError] = React.useState('');
   const clearDiscount = React.useCallback(() => {
@@ -798,7 +800,10 @@ export default function CheckoutPage() {
         }} onKeyDown={(e) => {
           if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox') e.preventDefault();
         }}>
-          <div ref={setExpressTarget} />
+          <ExpressStripeCheckout amount={discountedTotal + shippingFor(total)} items={cart} discountCode={appliedDiscount?.code || ''}
+            freeShipping={shippingFor(total) === 0} disabled={submitting} onBusy={setSubmitting} onAvailable={setEarlyExpressAvailable}
+            getContext={() => ({ eventId: generateEventId(), url: window.location.href, attribution: getStoredAttribution(), sessionId: getSessionId() })} />
+          <div ref={setExpressTarget} hidden={earlyExpressAvailable} />
           <fieldset disabled={submitting} style={{ padding: 0, border: 0, margin: 0, minWidth: 0 }}>
             <section aria-labelledby="checkout-contact">
               <h1 id="checkout-contact" style={oneTitle}>Contact</h1>
