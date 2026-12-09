@@ -1,3 +1,4 @@
+import LiveShopChat from '../components/LiveShopChat';
 import React from 'react';
 import { useRouter } from 'next/router';
 import { CartProvider, useCart } from '../lib/useCart';
@@ -243,13 +244,13 @@ export default function App({ Component, pageProps }) {
   return (
     <CartProvider>
       <Tracking />
+      <LiveShopChat />
       {router.pathname.startsWith('/admin') && <AdminFonts />}
       {showAnnouncement && <AnnouncementBar />}
       <div key={router.asPath} className="page-fade">
         <Component {...pageProps} />
       </div>
       <SignupPopup enabled={signupPopupEnabled} />
-      <ShopAssistant enabled={assistantEnabled} />
       <style jsx global>{`
         .page-fade {
           animation: page-fade-in 0.28s ease both;
