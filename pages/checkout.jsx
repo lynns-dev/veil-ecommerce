@@ -1,6 +1,7 @@
 import OnePageCheckout from '../components/OnePageCheckout';
 const STRIPE_ONLY = process.env.NEXT_PUBLIC_STRIPE_CHECKOUT_ENABLED === 'true';
 import StripeCheckoutButton from '../components/StripeCheckoutButton';
+import DeferredStripePayment from '../components/DeferredStripePayment';
 import ExpressStripeCheckout from '../components/ExpressStripeCheckout';
 import CheckoutDiscount from '../components/CheckoutDiscount';
 import { paymentFetch } from '../lib/paymentFetch';
@@ -343,7 +344,6 @@ export default function CheckoutPage() {
   };
   const [submitting, setSubmitting] = React.useState(false);
   const [stripeReady, setStripeReady] = React.useState(false);
-  const [earlyExpressAvailable, setEarlyExpressAvailable] = React.useState(false);
   const stripeSubmitRef = React.useRef(null);
   const [error, setError] = React.useState('');
   const clearDiscount = React.useCallback(() => {
@@ -801,9 +801,8 @@ export default function CheckoutPage() {
           if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox') e.preventDefault();
         }}>
           <ExpressStripeCheckout amount={discountedTotal + shippingFor(total)} items={cart} discountCode={appliedDiscount?.code || ''}
-            freeShipping={shippingFor(total) === 0} disabled={submitting} onBusy={setSubmitting} onAvailable={setEarlyExpressAvailable}
+            freeShipping={shippingFor(total) === 0} disabled={submitting} onBusy={setSubmitting}
             getContext={() => ({ eventId: generateEventId(), url: window.location.href, attribution: getStoredAttribution(), sessionId: getSessionId() })} />
-          <div ref={setExpressTarget} hidden={earlyExpressAvailable} />
           <fieldset disabled={submitting} style={{ padding: 0, border: 0, margin: 0, minWidth: 0 }}>
             <section aria-labelledby="checkout-contact">
               <h1 id="checkout-contact" style={oneTitle}>Contact</h1>
@@ -831,15 +830,12 @@ export default function CheckoutPage() {
           <section style={section} aria-labelledby="checkout-payment">
             <h2 id="checkout-payment" style={oneTitle}>Payment</h2>
             <p style={{ fontSize: 14, color: T.soft, margin: '5px 0 12px' }}>All transactions are secure and encrypted.</p>
-            {stripeAddressReady && expressTarget ? <StripeCheckoutButton
-              expressTarget={expressTarget} onePage openDelay={650} submitRef={stripeSubmitRef} onReady={setStripeReady}
-              onBusy={setSubmitting} disabled={submitting} onError={setError}
-              getPayload={() => ({ items: cart, email: email.trim(), shipping, amount: grandTotal,
-                billing: sameBilling ? undefined : billing, discountCode: appliedDiscount?.code || '', freeShipping: shippingCost === 0, shippingProtection: 0,
+            <DeferredStripePayment
+              submitRef={stripeSubmitRef} onReady={setStripeReady} onBusy={setSubmitting} disabled={submitting} onError={setError}
+              getBillingAddress={() => sameBilling ? shipping : separateBillingReady ? billing : null}
+              getPayload={() => ({ items: cart, email: email.trim(), shipping, amount: discountedTotal + shippingFor(total),
+                discountCode: appliedDiscount?.code || '', freeShipping: shippingFor(total) === 0, shippingProtection: 0,
                 eventId: generateEventId(), attribution: getStoredAttribution(), sessionId: getSessionId(), url: window.location.href })} />
-              : <div style={{ border: '1px solid #b8b8b8', borderRadius: 6, padding: 13, background: '#fafafa' }}>
-                <strong>Credit or debit card</strong><p style={{ color: T.soft, margin: '5px 0 0', fontSize: 13 }}>Enter your email and delivery address to load secure payment and available wallets.</p>
-              </div>}
             <fieldset disabled={submitting} style={{ padding: 0, border: 0, margin: 0, minWidth: 0 }}>
               <h3 style={oneLabel}>Billing address</h3>
               <label style={{ ...checkboxLabel, marginTop: 0 }}>
