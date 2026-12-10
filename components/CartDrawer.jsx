@@ -1,3 +1,4 @@
+import { checkoutDiscountLabel } from '../lib/checkoutPromotion';
 import { loadStripe } from '../lib/stripeJs';
 const STRIPE_ONLY = process.env.NEXT_PUBLIC_STRIPE_CHECKOUT_ENABLED === 'true';
 import { paymentFetch } from '../lib/paymentFetch';
@@ -331,7 +332,7 @@ export default function CartDrawer({
           )}
           {discountVariant === 'confirmation' && appliedDiscount && codeDiscountAmount > 0 && cart.length > 0 && (
             <p role="status" style={{ ...trustBox, color: T.green }}>
-              {appliedDiscount.code} applied · You save ${codeDiscountAmount.toFixed(2)}
+              {checkoutDiscountLabel(appliedDiscount)} applied · You save ${codeDiscountAmount.toFixed(2)}
             </p>
           )}
           <Link

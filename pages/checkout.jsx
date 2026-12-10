@@ -655,6 +655,7 @@ export default function CheckoutPage() {
     setDiscountMessage('Checking…');
     const data = await applyDiscount(code, { checkout: STRIPE_ONLY });
     if (data.retainedCode) {
+      if (data.fallback) setDiscountCode('');
       setDiscountMessage(data.retainedEqual ? 'Your current discount already gives you these savings.'
         : data.retainedFallback ? 'Kept your checkout promotion because it saves you more.'
           : `Kept "${data.retainedCode}" because it saves you more.`);
