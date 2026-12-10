@@ -242,7 +242,7 @@ export default function App({ Component, pageProps }) {
   const showAnnouncement = !(STRIPE_ONLY && router.pathname === '/checkout') && !ANNOUNCEMENT_EXCLUDED_PREFIXES.some((p) => router.pathname.startsWith(p));
 
   return (
-    <CartProvider>
+    <CartProvider automaticCheckoutDiscount={router.pathname === '/checkout' ? pageProps?.automaticCheckoutDiscount : null}>
       <Tracking />
       <LiveShopChat />
       {router.pathname.startsWith('/admin') && <AdminFonts />}
