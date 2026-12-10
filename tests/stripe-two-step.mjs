@@ -15,7 +15,7 @@ const address = { name:'Test Buyer', address:'1 Example Way', apt:'', city:'Los 
 const email='buyer@example.test';
 const pr={...address,city:'San Juan',state:'PR',zip:'00901'};
 
-async function fixture(saved, price = 45) {
+async function fixture(saved, price = 45, discount = { code:'WELCOME10', type:'percent', value:10 }) {
   let slots=[], cursor=0, submits=0;
   const React = {
     Fragment: Symbol('Fragment'),
@@ -28,13 +28,14 @@ async function fixture(saved, price = 45) {
     useEffect:()=>{},
   };
   const cart=[{id:'original',quantity:1,price},{id:'tassel',quantity:1,price:0}];
+  const saving = Math.round(price * discount.value) / 100;
   const context=vm.createContext({console,process:{env:{NEXT_PUBLIC_STRIPE_CHECKOUT_ENABLED:'true'}},
     window:{location:{href:'https://example.test/checkout'}},fetch:()=>{throw Error('Unmocked network call');}});
   const mock = values => new vm.SyntheticModule(Object.keys(values),function(){for(const [k,v] of Object.entries(values))this.setExport(k,v);},{context});
   const methods = {
     react:{default:React},router:{useRouter:()=>({})},
     theme:{T:{ink:'#111',soft:'#777',line:'#ccc'},S:{}},
-    useCart:{useCart:()=>({cart,total:price,discountedTotal:price*.9,codeDiscountAmount:price*.1,appliedDiscount:{code:'WELCOME10'},hydrated:true})},
+    useCart:{useCart:()=>({cart,total:price,discountedTotal:price-saving,codeDiscountAmount:saving,appliedDiscount:discount,hydrated:true})},
     products:{TASSEL_GIFT:{id:'tassel',price:15}},
     checkoutProgress:{loadCheckoutProgress:()=>saved,saveCheckoutProgress:()=>{},clearCheckoutProgress:()=>{}},
     fbPixel:{generateEventId:()=> 'fixture',fbTrack:()=>{},refreshPixelIdentity:()=>{}},
@@ -121,4 +122,11 @@ const below=await fixture(null,35);
 assert.equal(below.orderSummary().props.shippingCost,3);
 assert.equal(below.wallet().props.freeShipping,false);
 assert.equal(below.wallet().props.amount,34.5);
+const jingle = await fixture({step:2,email,shipping:address},45,{code:'JINGLE15',type:'percent',value:15});
+assert.equal(jingle.wallet().props.discountCode,'JINGLE15');
+assert.equal(jingle.wallet().props.amount,38.25);
+assert.equal(jingle.payment().props.getPayload().discountCode,'JINGLE15');
+assert.equal(jingle.payment().props.getPayload().amount,38.25);
+assert.equal(jingle.orderSummary().props.shippingCost,0);
+assert.equal(jingle.orderSummary().props.hasGift,true);
 console.log('PASS: Veil two-step delivery and payment, retained opt-in, stable upfront express, discount, $3/free shipping and free tassel, guarded payment, separate billing and Puerto Rico.');

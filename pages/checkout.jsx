@@ -247,6 +247,24 @@ function ReviewsCarousel({ reviews }) {
   );
 }
 
+export async function getServerSideProps() {
+  // Resolve the admin-managed code before mounting either Stripe payment
+  // surface, so express checkout never preloads a full-price session.
+  let automaticCheckoutDiscount = null;
+  if (process.env.VEIL_AUTO_JINGLE15 !== 'false') {
+    try {
+      const { getDiscounts, isJingle15 } = await import('../lib/discountsStore');
+      const code = (await getDiscounts()).find(d => isJingle15(d.code));
+      if (code?.type === 'percent' && Number(code.value) === 15) {
+        automaticCheckoutDiscount = { code: code.code, type: code.type, value: 15 };
+      }
+    } catch {
+      console.warn('Could not resolve Veil automatic checkout discount');
+    }
+  }
+  return { props: { automaticCheckoutDiscount } };
+}
+
 export default function CheckoutPage() {
   const walletBoot = React.useMemo(() => {
     let settle;
@@ -636,7 +654,9 @@ export default function CheckoutPage() {
     setError(current => /discount|promo.*code/i.test(current) ? '' : current);
     setDiscountMessage('Checking…');
     const data = await applyDiscount(code);
-    if (data.valid) {
+    if (data.retainedCode) {
+      setDiscountMessage(`Kept "${data.retainedCode}" because it saves you more.`);
+    } else if (data.valid) {
       setDiscountMessage(`Code "${data.code}" applied.`);
     } else if (data.error) {
       setDiscountMessage('Could not check that code — please try again.');
