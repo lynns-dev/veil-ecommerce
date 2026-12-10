@@ -1,3 +1,4 @@
+import { loadStripe } from '../lib/stripeJs';
 const STRIPE_ONLY = process.env.NEXT_PUBLIC_STRIPE_CHECKOUT_ENABLED === 'true';
 import { paymentFetch } from '../lib/paymentFetch';
 import React from 'react';
@@ -335,6 +336,8 @@ export default function CartDrawer({
           )}
           <Link
             href="/checkout"
+            onPointerEnter={() => { if (cart.length && process.env.NEXT_PUBLIC_STRIPE_CHECKOUT_ENABLED === 'true') loadStripe().catch(() => {}); }}
+            onFocus={() => { if (cart.length && process.env.NEXT_PUBLIC_STRIPE_CHECKOUT_ENABLED === 'true') loadStripe().catch(() => {}); }}
             onClick={(e) => cart.length === 0 && e.preventDefault()}
             style={{ ...S.btnFill, width: '100%', justifyContent: 'center', opacity: cart.length === 0 ? 0.4 : 1, textAlign: 'center' }}
           >
