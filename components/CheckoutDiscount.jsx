@@ -2,6 +2,8 @@ import React from 'react';
 import SaleCallout from './SaleCallout';
 import { T } from '../lib/theme';
 
+import { checkoutDiscountLabel } from '../lib/checkoutPromotion';
+
 export default function CheckoutDiscount({ discountCode, setDiscountCode, discountMessage, setDiscountMessage, appliedDiscount, clearDiscount, handleApplyDiscount }) {
   const id = React.useId();
   const pending = discountMessage === 'Checking…';
@@ -18,8 +20,8 @@ export default function CheckoutDiscount({ discountCode, setDiscountCode, discou
   return <div style={{ marginTop: 6 }}>
     <SaleCallout appliedDiscount={appliedDiscount} onApply={handleApplyDiscount} style={{ marginBottom: 10 }} />
     {appliedDiscount && <div style={{ display: 'flex', gap: 12, alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-      <span style={{ fontSize: 13, color: T.ink }}><strong>{appliedDiscount.code}</strong> applied</span>
-      <button type="button" onClick={remove} disabled={pending} aria-label={`Remove discount code ${appliedDiscount.code}`} style={{ border: 0, background: 'transparent', textDecoration: 'underline', color: T.ink, cursor: 'pointer', padding: '8px 0 8px 12px', minHeight: 44, fontSize: 13 }}>Remove</button>
+      <span style={{ fontSize: 13, color: T.ink }}><strong>{checkoutDiscountLabel(appliedDiscount)}</strong> applied</span>
+      <button type="button" onClick={remove} disabled={pending} aria-label={`Remove discount code ${checkoutDiscountLabel(appliedDiscount)}`} style={{ border: 0, background: 'transparent', textDecoration: 'underline', color: T.ink, cursor: 'pointer', padding: '8px 0 8px 12px', minHeight: 44, fontSize: 13 }}>Remove</button>
     </div>}
     <label htmlFor={id} style={{ display: 'block', marginBottom: 6, fontSize: 13, color: T.ink, fontWeight: 600 }}>Discount code</label>
     <div style={{ display: 'flex', gap: 8 }}>
