@@ -402,7 +402,7 @@ export default function CheckoutPage() {
   }, [step]);
 
   React.useEffect(() => {
-    if (appliedDiscount) setDiscountCode(appliedDiscount.code);
+    if (appliedDiscount) setDiscountCode(appliedDiscount.fallback ? '' : appliedDiscount.code);
   }, [appliedDiscount]);
 
   React.useEffect(() => {
@@ -653,9 +653,14 @@ export default function CheckoutPage() {
     if (!code.trim()) return;
     setError(current => /discount|promo.*code/i.test(current) ? '' : current);
     setDiscountMessage('Checking…');
-    const data = await applyDiscount(code);
+    const data = await applyDiscount(code, { checkout: STRIPE_ONLY });
     if (data.retainedCode) {
-      setDiscountMessage(`Kept "${data.retainedCode}" because it saves you more.`);
+      setDiscountMessage(data.retainedEqual ? 'Your current discount already gives you these savings.'
+        : data.retainedFallback ? 'Kept your checkout promotion because it saves you more.'
+          : `Kept "${data.retainedCode}" because it saves you more.`);
+    } else if (data.fallback) {
+      setDiscountCode('');
+      setDiscountMessage(`Checkout promotion applied: ${data.value}% off.`);
     } else if (data.valid) {
       setDiscountMessage(`Code "${data.code}" applied.`);
     } else if (data.error) {
