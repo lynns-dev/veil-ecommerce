@@ -15,7 +15,7 @@ export default function ShippingPolicy() {
       </PolicySection>
 
       <PolicySection title="Shipping cost">
-        <p>Standard shipping is a flat $${STANDARD_SHIPPING} and is automatically free when your merchandise subtotal is more than $${FREE_SHIPPING_THRESHOLD}, before discounts and tax.</p>
+        <p>Standard shipping is a flat {'$' + STANDARD_SHIPPING} and is automatically free when your merchandise subtotal is more than {'$' + FREE_SHIPPING_THRESHOLD}, before discounts and tax.</p>
       </PolicySection>
 
       <PolicySection title="Delivery estimates">
