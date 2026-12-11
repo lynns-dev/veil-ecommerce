@@ -21,12 +21,14 @@ const math = mod(read('lib/checkoutDiscount.js'));
 for (const m of [store,math]) { await m.link(()=>{}); await m.evaluate(); }
 const promotion = mod(read('lib/checkoutPromotion.js'));
 await promotion.link(()=>{}); await promotion.evaluate();
+const shipping = mod(read('lib/shipping.js'));
+await shipping.link(()=>{}); await shipping.evaluate();
 const quote = mod(read('lib/shopPayQuote.js'));
 await quote.link(path => ({
   './discountsStore':store, './checkoutPromotion':promotion,
   './promos':synthetic({findPromo:()=>null}),
-  './products':synthetic({getProductById:id=>({id,name:'Original',price:45}),TASSEL_GIFT:{id:'tassel',price:15}}),
-  './shipping':synthetic({STANDARD_SHIPPING:3,FREE_SHIPPING_THRESHOLD:45}),
+  './products':synthetic({getProductById:id=>({id,name:'Original',price:({exact:50,above:50.01})[id] ?? 45}),TASSEL_GIFT:{id:'tassel',price:15}}),
+  './shipping':shipping,
 }[path]));
 await quote.evaluate();
 
@@ -47,8 +49,17 @@ assert.equal(chooseCheckoutDiscount(45,{code:'jingle15',type:'percent',value:16}
 assert.equal(chooseCheckoutDiscount(45,welcome,null).code,'WELCOME10');
 const cart=[{id:'original',quantity:1,price:45},{id:'tassel',quantity:1,price:15}];
 const verify=await quote.namespace.quoteShopPayCart(cart,'JINGLE15');
-assert.equal(verify.total,38.25);
-assert.equal(verify.shipping,0);
+assert.equal(verify.total,41.25);
+assert.equal(verify.shipping,3);
+for (const [subtotal, charge] of [[45,3],[49.99,3],[50,3],[50.01,0],[55,0]]) {
+  assert.equal(shipping.namespace.shippingFor(subtotal),charge);
+}
+const exact = await quote.namespace.quoteShopPayCart([{id:'exact',quantity:1}],'JINGLE15',true);
+assert.equal(exact.shipping,3);
+assert.equal(exact.total,45.50);
+const above = await quote.namespace.quoteShopPayCart([{id:'above',quantity:1}],'JINGLE15');
+assert.equal(above.shipping,0);
+assert.equal(above.total,42.51);
 assert.equal(verify.items.find(item=>item.id==='tassel').price,0);
 const api = mod(read('pages/api/validate-discount.js'));
 await api.link(path => ({
@@ -74,8 +85,8 @@ assert.equal(fifteen.code,unknown.code);
 assert.equal(twenty.value,20);
 assert.equal(twenty.fallback,true);
 assert.equal(promotion.namespace.checkoutDiscountLabel(twenty),'Checkout promotion');
-assert.equal((await quote.namespace.quoteShopPayCart(cart,unknown.code)).total,38.25);
-assert.equal((await quote.namespace.quoteShopPayCart(cart,twenty.code)).total,36);
+assert.equal((await quote.namespace.quoteShopPayCart(cart,unknown.code)).total,41.25);
+assert.equal((await quote.namespace.quoteShopPayCart(cart,twenty.code)).total,39);
 await assert.rejects(quote.namespace.quoteShopPayCart(cart,'VEIL-CHECKOUT-PROMOTION-99'),/no longer valid/);
 await assert.rejects(quote.namespace.quoteShopPayCart(cart,'brand20off'),/no longer valid/);
 
