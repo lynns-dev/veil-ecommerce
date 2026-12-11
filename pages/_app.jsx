@@ -1,3 +1,4 @@
+import Head from 'next/head';
 import LiveShopChat from '../components/LiveShopChat';
 import React from 'react';
 import { useRouter } from 'next/router';
@@ -243,6 +244,11 @@ export default function App({ Component, pageProps }) {
 
   return (
     <CartProvider automaticCheckoutDiscount={router.pathname === '/checkout' ? pageProps?.automaticCheckoutDiscount : null}>
+      {router.pathname === '/checkout' && process.env.NEXT_PUBLIC_STRIPE_CHECKOUT_ENABLED === 'true' && process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY && (
+        <Head>
+          <link rel="preload" as="script" href="https://js.stripe.com/endive/stripe.js" />
+        </Head>
+      )}
       <Tracking />
       <LiveShopChat />
       {router.pathname.startsWith('/admin') && <AdminFonts />}
