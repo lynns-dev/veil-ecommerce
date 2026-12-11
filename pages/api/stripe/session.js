@@ -37,9 +37,11 @@ export default async function handler(req, res) {
     if (express && process.env.STRIPE_EXPRESS_EARLY_ENABLED === 'false') return res.status(503).json({ error: 'Express checkout is not available.' });
     const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
     const rateKey = `stripe:rate:${express ? 'express:' : delivery ? 'delivery:' : ''}${crypto.createHash('sha256').update(ip).digest('hex')}:${Math.floor(Date.now() / 3600000)}`;
+    const rateStart = performance.now();
     const count = await stripeKV(['INCR', rateKey]);
     if (count === 1) await stripeKV(['EXPIRE', rateKey, 3600]);
     if (count > 20) return res.status(429).json({ error: 'Too many checkout attempts. Please wait before trying again.' });
+    const quoteStart = performance.now();
     let quote, walletFields;
     try {
       quote = stripeCollectsDelivery ? await validateCheckout({ ...body, shipping: undefined }) : await validateCheckout(body);
@@ -47,15 +49,28 @@ export default async function handler(req, res) {
     } catch (e) { return res.status(400).json({ error: e.message }); }
     if (!stripeCollectsDelivery && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email || '') || !body.shipping?.address || !body.shipping?.city || !body.shipping?.zip || !body.shipping?.state || !body.shipping?.name)) return res.status(400).json({ error: 'Enter your email and complete shipping address first.' });
     if (!origin.startsWith('https://')) throw new Error('Secure checkout origin required');
+    const sessionStart = performance.now();
     const reference = crypto.randomUUID();
     const experimentTrackingExcluded = isExcludedTraffic(req);
     const experimentAttribution = experimentTrackingExcluded ? null : snapshotExperimentAttribution(body.experiments, visitorIdFrom(req) || body.sessionId, body.experimentDevice);
     const pending = { experimentTrackingExcluded, experimentAttribution, origin, amount: quote.total, items: quote.items, email: stripeCollectsDelivery ? null : body.email, shipping: stripeCollectsDelivery ? null : body.shipping, ...(express ? { express: true } : {}), ...(delivery ? { delivery: true } : {}), eventId: body.eventId, url: body.url, attribution: body.attribution, sessionId: body.sessionId, shippingProtection: Number(body.shippingProtection || 0), browser: getBrowserContext(req) };
-    await stripeKV(['SET', `stripe:pending:${reference}`, JSON.stringify(pending), 'EX', 60 * 60 * 24 * 30]);
+    // A fresh express session can't be used until its client secret is returned.
+    // Persist the order and session ID together before returning that secret.
+    if (!express) {
+      await stripeKV(['SET', `stripe:pending:${reference}`, JSON.stringify(pending), 'EX', 60 * 60 * 24 * 30]);
+    }
     // Dashboard payment settings and Stripe's eligibility rules govern both checkout paths.
     const session = await getCheckoutStripe().checkout.sessions.create({ mode: 'payment', ui_mode: 'elements', client_reference_id: reference, ...(express ? { ...walletFields, expires_at: Math.floor(Date.now() / 1000) + 35 * 60 } : { ...(delivery ? { shipping_address_collection: { allowed_countries: [...EXPRESS_COUNTRIES] } } : { customer_email: body.email }), line_items: [{ price_data: { currency: 'usd', unit_amount: Math.round(quote.total * 100), product_data: { name: 'Your order', description: quote.items.map(i => `${i.quantity} × ${i.name}`).join(', ').slice(0, 500) } }, quantity: 1 }] }), return_url: `${origin}/stripe-return?session_id={CHECKOUT_SESSION_ID}`, metadata: { reference, origin }, payment_intent_data: { metadata: { reference, origin } } }, { idempotencyKey: reference, apiVersion: '2026-10-28.endive' });
     if (!['live', 'test'].includes(process.env.STRIPE_CHECKOUT_MODE) || session.livemode !== (process.env.STRIPE_CHECKOUT_MODE === 'live')) throw new Error('Stripe checkout mode mismatch');
     await stripeKV(['SET', `stripe:pending:${reference}`, JSON.stringify({ ...pending, stripeSessionId: session.id }), 'EX', 60 * 60 * 24 * 30]);
+    if (express) {
+      const duration = (start, end) => (end - start).toFixed(1);
+      res.setHeader('Server-Timing', [
+        `rate;dur=${duration(rateStart, quoteStart)}`,
+        `quote;dur=${duration(quoteStart, sessionStart)}`,
+        `session;dur=${duration(sessionStart, performance.now())}`,
+      ].join(', '));
+    }
     res.status(200).json({ clientSecret: session.client_secret, sessionId: session.id, ...(delivery ? { deliveryReference: reference } : {}) });
   } catch (e) { console.error('Stripe checkout session failed:', e.message); res.status(500).json({ error: 'Could not start secure checkout. Please refresh and try again.' }); }
 }
