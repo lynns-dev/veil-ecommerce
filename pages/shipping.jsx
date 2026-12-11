@@ -1,4 +1,5 @@
 import React from 'react';
+import { FREE_SHIPPING_THRESHOLD, STANDARD_SHIPPING } from '../lib/shipping';
 import PolicyLayout, { PolicySection } from '../components/PolicyLayout';
 
 export default function ShippingPolicy() {
@@ -14,7 +15,7 @@ export default function ShippingPolicy() {
       </PolicySection>
 
       <PolicySection title="Shipping cost">
-        <p>Standard Shipping is a flat $3, and free automatically on orders of $45 or more, before any discount codes.</p>
+        <p>Standard shipping is a flat $${STANDARD_SHIPPING} and is automatically free when your merchandise subtotal is more than $${FREE_SHIPPING_THRESHOLD}, before discounts and tax.</p>
       </PolicySection>
 
       <PolicySection title="Delivery estimates">
