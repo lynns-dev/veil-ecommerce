@@ -1,6 +1,7 @@
 import { activePromo } from '../lib/promos';
 import React from 'react';
 import { T } from '../lib/theme';
+import { FREE_SHIPPING_LABEL } from '../lib/shipping';
 
 // The rotating promo bar that used to live inline at the top of the homepage
 // only. It's a component now so every storefront page carries the same
@@ -10,10 +11,10 @@ import { T } from '../lib/theme';
 // Keep these to claims the store actually honors. The free gift is
 // unconditional: checkout adds the Tassel to every order regardless of cart
 // value (see pages/checkout.jsx), so this promises nothing the cart won't
-// deliver. Free shipping genuinely starts at $45 (lib/shipping.js).
+// deliver. The shipping message uses the same rule as checkout.
 const DEFAULT_MESSAGES = [
   'Free gift with every order',
-  'Free shipping $45+',
+  FREE_SHIPPING_LABEL,
   '15% off with code VEIL15',
 ];
 
