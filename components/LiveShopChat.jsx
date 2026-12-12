@@ -1,4 +1,4 @@
-import {getSessionId} from '../lib/session';
+import {getVisitorId} from '../lib/session';
 import {IDLE_LIMIT_MS} from '../lib/presence';
 import React from 'react';
 import {useRouter} from 'next/router';
@@ -13,7 +13,7 @@ export function LiveShopChatMessages({messages=[], own}) {
   return <div style={{display:'grid',gap:10}}>
     {messages.map(m=>{
       const mine=m.role===own;
-      const label={assistant:'Shop Bestie',team:'Shop team',visitor:'Shopper',notice:''}[m.role];
+      const label={assistant:'Shop Bestie',team:'Shop team',visitor:'Shopper',email:'Email reply',notice:''}[m.role];
       return <div key={m.id} style={{background:mine?'#f0e9e4':m.role==='notice'?'transparent':'#f7f4f1',padding:m.role==='notice'?'3px 0':'9px 11px',borderRadius:12,marginLeft:mine?'18%':0,marginRight:mine?0:'8%',whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>
         {label && <div style={{fontWeight:700,fontSize:11,marginBottom:4}}>{label}</div>}
         <div style={{fontSize:13,lineHeight:1.42}}>{m.text}</div>
@@ -52,7 +52,7 @@ export default function LiveShopChat() {
     if(!enabled || !allowed)return Promise.resolve(null);
     const go=async()=>{
       const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-        action,path:window.location.pathname,visit:getSessionId(),engaged:engagedRef.current && Date.now()-lastAction.current<90000,opened:openRef.current,...payload,
+        action,path:window.location.pathname,visit:getVisitorId(),engaged:engagedRef.current && Date.now()-lastAction.current<90000,opened:openRef.current,...payload,
       })});
       const data=await response.json().catch(()=>({}));
       if(!response.ok)throw Error(data.error || 'Chat is temporarily unavailable.');
