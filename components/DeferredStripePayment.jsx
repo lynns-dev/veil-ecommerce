@@ -34,7 +34,7 @@ export default function DeferredStripePayment({ getPayload, getBillingAddress, s
   React.useEffect(() => {
     let closed = false;
     let payment;
-    const myControl = { key, actions: null, updates: Promise.resolve(), savedPhone: '', email: null, shippingKey: '' };
+    const myControl = { key, actions: null, updates: Promise.resolve(), savedPhone: '', email: null, shippingKey: '', paymentMethod: 'card' };
     control.current = myControl;
     submitRef.current = null;
     latest.current.onReady(false);
@@ -91,7 +91,13 @@ export default function DeferredStripePayment({ getPayload, getBillingAddress, s
         // Show every eligible Stripe method without a separate More menu.
         // A shortcut in the express row isn't a prerequisite for availability.
         layout: { type: 'accordion', defaultCollapsed: false, radios: 'if_multiple', visibleAccordionItemsCount: 0 },
-        fields: { billingDetails: { name: 'never', address: 'never' } },
+        fields: {
+          billingDetails: { name: 'never', address: 'never' },
+          card: { billingDetails: { name: 'always', address: 'never' } },
+        },
+      });
+      payment.on('change', event => {
+        if (!closed && latest.current.key === key && event.value?.type) myControl.paymentMethod = event.value.type;
       });
       payment.on('loaderror', e => fail(e.error?.message || 'Payment fields could not connect. Please retry.'));
       payment.on('ready', () => {
@@ -125,8 +131,12 @@ export default function DeferredStripePayment({ getPayload, getBillingAddress, s
           }
           if (closed || latest.current.key !== key) return;
           checkTotal();
+          const billingContact = stripeAddress(billing);
+          // Let Stripe use the cardholder name entered in its Payment Element.
+          // Preserve the existing contact data for other payment methods.
+          const billingAddress = myControl.paymentMethod === 'card' ? { address: billingContact.address } : billingContact;
           const result = await loaded.actions.confirm({
-            email: current.email.trim(), shippingAddress: delivery, billingAddress: stripeAddress(billing),
+            email: current.email.trim(), shippingAddress: delivery, billingAddress,
           });
           if (result.type !== 'success' || !result.session?.id) throw new Error(result.error?.message || 'Payment could not complete. Please try again.');
           window.location.assign(`/stripe-return?session_id=${encodeURIComponent(result.session.id)}`);

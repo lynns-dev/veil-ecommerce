@@ -16,7 +16,7 @@ const React={
   useRef:initial=>{const i=cursor++;if(!(i in slots))slots[i]={current:initial};return slots[i];},
   useEffect:(f,d)=>{const i=cursor++;const before=slots[i];if(!before || !d || d.some((v,j)=>v!==before.deps[j])) effects.push(()=>{before?.cleanup?.(); slots[i]={deps:d,cleanup:f()};});},
 };
-let queued=new Map(),seq=0,amount=3100,redirect,invalid;
+let queued=new Map(),seq=0,amount=3100,redirect,invalid,paymentHandlers;
 const sdk={
  loadActions:async()=>({type:'success',actions:{
    getSession:()=>({currency:'usd',total:{total:{minorUnitsAmount:amount}}}),
@@ -24,7 +24,7 @@ const sdk={
    updateShippingAddress:async a=>{updates.push(['shipping',a]);return{type:'success'};},
    confirm:async a=>{payments.push(a);return invalid?{type:'error',error:{message:'Declined'}}:{type:'success',session:{id:'cs_test_mock'}};},
  }}),
- createPaymentElement:o=>{options.push(o);const handlers={};return{on:(k,f)=>handlers[k]=f,mount:()=>{paymentMounts++;handlers.ready();},destroy:()=>{destroys++;}};},
+ createPaymentElement:o=>{options.push(o);const handlers={};paymentHandlers=handlers;return{on:(k,f)=>handlers[k]=f,mount:()=>{paymentMounts++;handlers.ready();},destroy:()=>{destroys++;}};},
 };
 const context=vm.createContext({process:{env:{NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:'mock',NEXT_PUBLIC_STRIPE_CHECKOUT_PUBLISHABLE_KEY:'mock'}},window:{location:{assign:v=>{redirect=v;}},matchMedia:()=>({matches:false})},setTimeout:f=>{queued.set(++seq,f);return seq;},clearTimeout:n=>queued.delete(n),fetch:async(_url,o)=>{phones.push(JSON.parse(o.body));return{ok:true};},console});
 const mod=new vm.SourceTextModule(code,{context});
@@ -40,6 +40,8 @@ async function pump(){for(let i=0;i<10;i++){cursor=0;effects=[];walk(mod.namespa
 await pump();
 assert.equal(paymentMounts,1);assert.equal(requests.length,1);assert.equal(ready,true);
 assert.equal(requests[0].checkoutFlow,'delivery');assert.equal(requests[0].email,undefined);assert.equal(requests[0].shipping,undefined);
+assert.equal(options[0].fields.card.billingDetails.name,'always');
+assert.equal(options[0].fields.billingDetails.name,'never');
 assert.equal(options[0].wallets,undefined,'leave wallet eligibility to Stripe');
 assert.equal(options[0].layout.type,'accordion');
 assert.equal(options[0].layout.visibleAccordionItemsCount,0,'all eligible choices are visible');
@@ -59,10 +61,14 @@ payload={...payload,shipping:{...payload.shipping,phone:''},billing:{name:'Cardh
 invalid=false;await originalSubmit();
 assert.equal(payments[1].shippingAddress.address.postal_code,'00901');
 assert.equal(payments[1].billingAddress.address.postal_code,'12201');
+assert.equal(payments[1].billingAddress.name,undefined,'do not overwrite the Stripe cardholder name');
 assert.equal(phones[1].phone,'');
 assert.equal(redirect,'/stripe-return?session_id=cs_test_mock');
 payload={...payload,amount:26.80,discountCode:'SAVINGS'};
 await originalSubmit();assert.equal(payments.length,2,'stale total cannot be charged after changing the discount');
 await pump();assert.equal(requests.length,2);assert.equal(requests[1].amount,26.80);assert.equal(paymentMounts,2);assert.ok(destroys>=1);
 amount=1;await props.submitRef.current();assert.equal(payments.length,2,'never confirm a mismatched Stripe total');
+paymentHandlers.change({value:{type:'amazon_pay'}});
+amount=2680;await props.submitRef.current();
+assert.equal(payments[2].billingAddress.name,'Cardholder','other payment methods keep the supplied billing name');
 console.log('PASS blank delivery renders native payment; address edits preserve mounted card, invalid delivery blocks, PR and separate billing confirm, optional phone remains optional, and stale totals cannot confirm.');
