@@ -1,5 +1,4 @@
 import Head from 'next/head';
-import LiveShopChat from '../components/LiveShopChat';
 import React from 'react';
 import { useRouter } from 'next/router';
 import { CartProvider, useCart } from '../lib/useCart';
@@ -250,7 +249,6 @@ export default function App({ Component, pageProps }) {
         </Head>
       )}
       <Tracking />
-      <LiveShopChat />
       {router.pathname.startsWith('/admin') && <AdminFonts />}
       {showAnnouncement && <AnnouncementBar />}
       <div key={router.asPath} className="page-fade">
