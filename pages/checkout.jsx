@@ -248,21 +248,7 @@ function ReviewsCarousel({ reviews }) {
 }
 
 export async function getServerSideProps() {
-  // Resolve the admin-managed code before mounting either Stripe payment
-  // surface, so express checkout never preloads a full-price session.
-  let automaticCheckoutDiscount = null;
-  if (process.env.VEIL_AUTO_JINGLE15 !== 'false') {
-    try {
-      const { getDiscounts, isJingle15 } = await import('../lib/discountsStore');
-      const code = (await getDiscounts()).find(d => isJingle15(d.code));
-      if (code?.type === 'percent' && Number(code.value) === 15) {
-        automaticCheckoutDiscount = { code: code.code, type: code.type, value: 15 };
-      }
-    } catch {
-      console.warn('Could not resolve Veil automatic checkout discount');
-    }
-  }
-  return { props: { automaticCheckoutDiscount } };
+  return { props: {} };
 }
 
 export default function CheckoutPage() {
@@ -908,6 +894,9 @@ export default function CheckoutPage() {
           </section>
           {showPayment && <>
             {errorNotice}
+            <fieldset disabled={submitting} style={{ border: 0, padding: 0, margin: '0 0 12px', minWidth: 0 }}>
+              <CheckoutDiscount discountCode={discountCode} setDiscountCode={setDiscountCode} discountMessage={discountMessage} setDiscountMessage={setDiscountMessage} appliedDiscount={appliedDiscount} clearDiscount={clearDiscount} handleApplyDiscount={handleApplyDiscount} />
+            </fieldset>
             <button type="submit" disabled={submitting || !paymentReady}
               style={{ ...actionStyle, opacity: submitting || !paymentReady ? 0.6 : 1 }}>
               {submitting ? 'Processing…' : 'Pay now'}
@@ -1239,6 +1228,9 @@ export default function CheckoutPage() {
 
                 {error && <p ref={errorRef} style={errorText}>{error}</p>}
 
+                <fieldset disabled={submitting} style={{ border: 0, padding: 0, margin: '16px 0 0', minWidth: 0 }}>
+                  <CheckoutDiscount discountCode={discountCode} setDiscountCode={setDiscountCode} discountMessage={discountMessage} setDiscountMessage={setDiscountMessage} appliedDiscount={appliedDiscount} clearDiscount={clearDiscount} handleApplyDiscount={handleApplyDiscount} />
+                </fieldset>
                 <div style={{ display: 'flex', gap: 12, marginTop: 24 }}>
                   {!STRIPE_ONLY && <button type="button" onClick={() => goToStep(1)} style={bigButtonSecondary} disabled={submitting}>
                     Back
