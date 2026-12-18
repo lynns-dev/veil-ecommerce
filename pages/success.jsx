@@ -4,7 +4,7 @@ import Header from '../components/Header';
 import Marquee from '../components/Marquee';
 import Footer from '../components/Footer';
 import { useCart } from '../lib/useCart';
-import { fbTrack } from '../lib/fbPixel';
+import { trackVerifiedPurchase } from '../lib/browserPurchase';
 import { T, S } from '../lib/theme';
 import { trackExpStep } from '../lib/experiments';
 
@@ -22,15 +22,7 @@ export default function SuccessPage() {
     try {
       const purchase = JSON.parse(raw);
       trackExpStep('purchased', { subtotal: Number(purchase.amount) || 0 });
-      fbTrack('Purchase', {
-        content_ids: purchase.contentIds,
-        content_type: 'product',
-        contents: purchase.contents,
-        num_items: purchase.contents?.reduce((sum, i) => sum + i.quantity, 0),
-        order_id: purchase.orderId,
-        value: purchase.amount,
-        currency: 'USD',
-      }, purchase.eventId);
+      trackVerifiedPurchase(purchase);
     } catch {
       // malformed sessionStorage value — nothing to track
     }
