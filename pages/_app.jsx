@@ -2,7 +2,7 @@ import Head from 'next/head';
 import React from 'react';
 import { useRouter } from 'next/router';
 import { CartProvider, useCart } from '../lib/useCart';
-import { loadPixel, fbTrack } from '../lib/fbPixel';
+import { fbTrack } from '../lib/fbPixel';
 import { loadClarity } from '../lib/clarity';
 import { captureAttribution, getStoredAttribution, describeTrafficSource, fbcToSync, markFbcSynced } from '../lib/attribution';
 import { getSessionId } from '../lib/session';
@@ -46,7 +46,6 @@ const STRIPE_ONLY = process.env.NEXT_PUBLIC_STRIPE_CHECKOUT_ENABLED === 'true';
 const ANNOUNCEMENT_EXCLUDED_PREFIXES = ['/admin', '/offer', '/switch-to-veil'];
 
 const HEARTBEAT_MS = 10000;
-const PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID;
 const CLARITY_PROJECT_ID = process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID;
 
 // Fire-and-forget analytics pings live here (inside CartProvider, so it can
@@ -85,22 +84,20 @@ function Tracking() {
     lastActiveFieldRef.current = null;
   }, [router.pathname]);
 
-  // Meta Pixel — never on /admin, that traffic isn't customer activity.
-  React.useEffect(() => {
-    if (isAdmin || !PIXEL_ID) return;
-    loadPixel(PIXEL_ID);
-  }, [isAdmin]);
-
   // Microsoft Clarity — session recording/heatmaps, same admin exclusion.
   React.useEffect(() => {
     if (isAdmin || !CLARITY_PROJECT_ID) return;
     loadClarity(CLARITY_PROJECT_ID);
   }, [isAdmin]);
 
+  const lastPixelPage = React.useRef(null);
   React.useEffect(() => {
-    if (isAdmin) return;
-    fbTrack('PageView');
-  }, [router.asPath, isAdmin]);
+    if (isAdmin) { lastPixelPage.current = null; return; }
+    if (!router.isReady) return;
+    const page = router.asPath.split('#')[0];
+    if (lastPixelPage.current === page) return;
+    if (fbTrack('PageView')) lastPixelPage.current = page;
+  }, [router.asPath, router.isReady, isAdmin]);
 
   // Which ad/campaign brought this visitor in — captured on every page load
   // so a landing page deep in the site (not just "/") still gets credit.
