@@ -28,7 +28,7 @@ export default function AnnouncementBar({ messages = DEFAULT_MESSAGES }) {
     const timer = setInterval(refreshPromo, 60_000);
     return () => clearInterval(timer);
   }, []);
-  messages = promo ? [promo.banner, ...messages.filter(message => !/code /i.test(message))] : messages;
+  messages = promo?.code === 'JINGLE15' ? [promo.banner] : promo ? [promo.banner, ...messages.filter(message => !/code /i.test(message))] : messages;
   const [index, setIndex] = React.useState(0);
 
   React.useEffect(() => {
@@ -43,9 +43,9 @@ export default function AnnouncementBar({ messages = DEFAULT_MESSAGES }) {
     <div style={bar}>
       {/* aria-live so the rotation is announced to a screen reader rather
           than silently swapping text out from under it. */}
-      <div className="announce-track" style={{ ...track, width: `${messages.length * 100}%`, transform: `translateX(-${(100 / messages.length) * index}%)` }} aria-live="polite">
+      <div className="announce-track" style={{ ...track, width: `${messages.length * 100}%`, transform: `translateX(-${(100 / messages.length) * (index % messages.length)}%)` }} aria-live="polite">
         {messages.map((msg, i) => (
-          <span key={msg} style={{ width: `${100 / messages.length}%` }} aria-hidden={i !== index}>{msg}</span>
+          <span key={msg} style={{ width: `${100 / messages.length}%` }} aria-hidden={i !== index % messages.length}>{msg}</span>
         ))}
       </div>
       <style jsx>{`
