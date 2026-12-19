@@ -5,6 +5,7 @@ import { exposedExperiments } from '../lib/experiments';
 import { T } from '../lib/theme';
 import { walletShipping } from '../lib/stripeExpressCheckout';
 
+const CARD_STARTUP_TIMEOUT_MS = 8_000;
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const cartKey = p => JSON.stringify([Math.round(p.amount * 100), p.items, p.discountCode, p.freeShipping]);
 const stripeAddress = (a = {}) => ({
@@ -16,50 +17,81 @@ const stripeAddress = (a = {}) => ({
   },
 });
 
-export default function DeferredStripePayment({ getPayload, getBillingAddress, submitRef, onReady, onBusy, onError, disabled, walletMounted }) {
+export default function DeferredStripePayment({ getPayload, getBillingAddress, submitRef, onReady, onBusy, onError, disabled, onComplete, onStartupError, validateRef }) {
   const mount = React.useRef(null);
   const latest = React.useRef(null);
   const control = React.useRef(null);
   const confirming = React.useRef(false);
   const [retry, setRetry] = React.useState(0);
-  const [failed, setFailed] = React.useState(false);
+  const [failed, setFailed] = React.useState('');
+  const [entry, setEntry] = React.useState(null);
   const [connected, setConnected] = React.useState(null);
   const payload = getPayload();
   const key = cartKey(payload);
   const email = emailPattern.test(payload.email?.trim()) ? payload.email.trim() : null;
   const shipping = stripeAddress(payload.shipping);
   const shippingKey = walletShipping(shipping) ? JSON.stringify(shipping) : '';
-  latest.current = { key, getPayload, getBillingAddress, onReady, onBusy, onError, disabled };
+  latest.current = { key, getPayload, getBillingAddress, onReady, onBusy, onError, disabled, onComplete, onStartupError };
 
   React.useEffect(() => {
     let closed = false;
-    let payment;
+    let startupFailed = false;
+    let elementReady = false;
+    let usable = false;
+    let payment, deadline;
+    const request = new AbortController();
+    const active = () => !closed && !startupFailed && latest.current.key === key;
+    const dispose = () => {
+      const old = payment;
+      payment = undefined;
+      try { old?.destroy(); } catch { /* Provider can have already torn down the iframe. */ }
+    };
     const myControl = { key, actions: null, updates: Promise.resolve(), savedPhone: '', email: null, shippingKey: '', paymentMethod: 'card' };
     control.current = myControl;
     submitRef.current = null;
+    validateRef.current = null;
     latest.current.onReady(false);
-    setFailed(false);
+    latest.current.onComplete(false);
+    latest.current.onStartupError(false);
+    setEntry(null);
+    setFailed('');
+    setConnected(null);
     const fail = message => {
-      if (closed) return;
+      if (!active() || (usable && confirming.current)) return;
+      startupFailed = true;
+      clearTimeout(deadline);
+      request.abort();
+      dispose();
       submitRef.current = null;
+      setConnected(null);
       latest.current.onReady(false);
-      setFailed(true);
-      latest.current.onError(message);
+      setEntry(null);
+      validateRef.current = null;
+      latest.current.onComplete(false);
+      latest.current.onStartupError(true);
+      setFailed(message);
+    };
+    const revealWhenReady = () => {
+      if (!active() || usable || !elementReady || !myControl.actions || !submitRef.current) return;
+      usable = true;
+      clearTimeout(deadline);
+      setConnected(myControl);
+      latest.current.onReady(true);
     };
     async function open() {
       const publicKey = process.env.NEXT_PUBLIC_STRIPE_CHECKOUT_PUBLISHABLE_KEY;
       if (!publicKey) throw new Error('Payment fields are temporarily unavailable.');
       const { amount, items, discountCode, freeShipping, eventId, url, attribution, sessionId } = latest.current.getPayload();
-      const Stripe = await loadStripe();
-      if (closed || latest.current.key !== key) return;
-      const response = await paymentFetch('/api/stripe/session', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
+      // Stripe.js and the verified cart quote do not depend on each other.
+      const [Stripe, response] = await Promise.all([loadStripe(), paymentFetch('/api/stripe/session', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: request.signal,
         body: JSON.stringify({ checkoutFlow: 'delivery', amount, items, discountCode, freeShipping, shippingProtection: 0,
           eventId, url, attribution, sessionId, experiments: exposedExperiments(),
           experimentDevice: window.matchMedia('(max-width: 760px)').matches ? 'mobile' : 'desktop' }),
-      });
+      })]);
+      if (!active()) return;
       const data = await response.json();
-      if (closed || latest.current.key !== key) return;
+      if (!active()) return;
       if (!response.ok || !data.clientSecret || !data.deliveryReference || !data.sessionId) throw new Error(data.error || 'Could not connect payment fields.');
       const sdk = Stripe(publicKey).initCheckoutElementsSdk({
         clientSecret: data.clientSecret,
@@ -75,8 +107,44 @@ export default function DeferredStripePayment({ getPayload, getBillingAddress, s
           }},
         },
       });
-      const loaded = await sdk.loadActions();
-      if (closed || latest.current.key !== key) return;
+      // Let shoppers enter payment details as soon as Stripe can accept input.
+      // Confirm remains gated on Stripe actions and a verified total.
+      const actionsReady = sdk.loadActions();
+      // Observe an early rejection even if the preceding mount throws.
+      actionsReady.catch(() => {});
+      payment = sdk.createPaymentElement({
+        // Show every eligible Stripe method without a separate More menu.
+        // A shortcut in the express row isn't a prerequisite for availability.
+        layout: { type: 'accordion', defaultCollapsed: false, radios: 'if_multiple', visibleAccordionItemsCount: 0 },
+        paymentMethodOrder: ['card'],
+        fields: {
+          billingDetails: { name: 'never', address: 'never' },
+          card: { billingDetails: { name: 'always', address: 'never' } },
+        },
+      });
+      payment.on('change', event => {
+        if (!active()) return;
+        if (event.value?.type) myControl.paymentMethod = event.value.type;
+        latest.current.onComplete(event.complete === true);
+      });
+      payment.on('loaderror', e => fail(e.error?.message || 'Payment fields could not connect. Please retry.'));
+      payment.on('ready', () => {
+        if (!active()) return;
+        elementReady = true;
+        setEntry(myControl);
+        validateRef.current = async () => {
+          if (!active()) return;
+          const actions = myControl.actions;
+          if (typeof actions?.validateElements === 'function') {
+            try { return await actions.validateElements(); } catch { /* Fall back to focusing the securely hosted form. */ }
+          }
+          payment?.focus?.();
+        };
+        revealWhenReady();
+      });
+      payment.mount(mount.current);
+      const loaded = await actionsReady;
+      if (!active()) return;
       if (loaded.type !== 'success') throw new Error(loaded.error?.message || 'Could not connect payment fields.');
       myControl.actions = loaded.actions;
       const checkTotal = () => {
@@ -87,27 +155,9 @@ export default function DeferredStripePayment({ getPayload, getBillingAddress, s
         }
       };
       checkTotal();
-      payment = sdk.createPaymentElement({
-        // Show every eligible Stripe method without a separate More menu.
-        // A shortcut in the express row isn't a prerequisite for availability.
-        layout: { type: 'accordion', defaultCollapsed: false, radios: 'if_multiple', visibleAccordionItemsCount: 0 },
-        fields: {
-          billingDetails: { name: 'never', address: 'never' },
-          card: { billingDetails: { name: 'always', address: 'never' } },
-        },
-      });
-      payment.on('change', event => {
-        if (!closed && latest.current.key === key && event.value?.type) myControl.paymentMethod = event.value.type;
-      });
-      payment.on('loaderror', e => fail(e.error?.message || 'Payment fields could not connect. Please retry.'));
-      payment.on('ready', () => {
-        if (closed || latest.current.key !== key) return;
-        setConnected(myControl);
-        latest.current.onReady(true);
-      });
       submitRef.current = async () => {
         const state = latest.current;
-        if (closed || state.key !== key || state.disabled || confirming.current) return;
+        if (!active() || !usable || state.disabled || confirming.current) return;
         const current = state.getPayload();
         const delivery = stripeAddress(current.shipping);
         const billing = state.getBillingAddress();
@@ -131,9 +181,10 @@ export default function DeferredStripePayment({ getPayload, getBillingAddress, s
           }
           if (closed || latest.current.key !== key) return;
           checkTotal();
+          if (closed || latest.current.key !== key) return;
           const billingContact = stripeAddress(billing);
-          // Let Stripe use the cardholder name entered in its Payment Element.
-          // Preserve the existing contact data for other payment methods.
+          // Stripe collects the name for cards. Supply only the address for
+          // cards so we don't overwrite the name typed in the Payment Element.
           const billingAddress = myControl.paymentMethod === 'card' ? { address: billingContact.address } : billingContact;
           const result = await loaded.actions.confirm({
             email: current.email.trim(), shippingAddress: delivery, billingAddress,
@@ -147,26 +198,20 @@ export default function DeferredStripePayment({ getPayload, getBillingAddress, s
           state.onBusy(false);
         }
       };
-      payment.mount(mount.current);
+      revealWhenReady();
     }
-    let started = false;
-    const start = () => {
-      if (closed || started) return;
-      started = true;
-      open().catch(e => fail(e.message || 'Could not connect payment fields.'));
-    };
-    // Give Express first use of Stripe's wallet initialization on cold loads.
-    // The card form still starts if the optional wallet request is slow.
-    const fallback = walletMounted ? setTimeout(start, 1550) : null;
-    if (walletMounted) walletMounted.then(start);
-    else start();
+    // Card initialization never waits for express wallets, even on Delivery.
+    deadline = setTimeout(() => fail('Payment is taking longer than expected. Please retry.'), CARD_STARTUP_TIMEOUT_MS);
+    open().catch(e => fail(e.message || 'Could not connect payment fields.'));
     return () => {
       closed = true;
-      clearTimeout(fallback);
-      payment?.destroy();
+      clearTimeout(deadline);
+      request.abort();
+      dispose();
       submitRef.current = null;
+      validateRef.current = null;
     };
-  }, [key, retry, submitRef, walletMounted]);
+  }, [key, retry, submitRef, validateRef]);
 
   // Update Stripe's eligibility without replacing the mounted card fields.
   React.useEffect(() => {
@@ -188,8 +233,13 @@ export default function DeferredStripePayment({ getPayload, getBillingAddress, s
     return () => clearTimeout(timer);
   }, [connected, key, email, shippingKey]);
 
-  return <div style={{ border: '1px solid #aaa', borderRadius: 6, padding: 13, background: '#fff' }}>
-    <div ref={mount} style={{ minHeight: 108 }} />
-    {failed && <button type="button" onClick={() => { onError(''); setRetry(n => n + 1); }} disabled={disabled}>Retry payment fields</button>}
+  const visible = entry?.key === key && entry === control.current && !failed;
+  return <div style={{ border: '1px solid #aaa', borderRadius: 6, padding: 13, background: '#fff', position: 'relative' }}>
+    <div ref={mount} inert={visible ? undefined : ''} aria-hidden={!visible}
+      style={visible ? { minHeight: 108 } : { minHeight: 108, opacity: 0, position: 'absolute', left: 13, right: 13, pointerEvents: 'none' }} />
+    {!visible && (failed ? <>
+      <p role="alert" style={{ margin: '0 0 10px' }}>{failed}</p>
+      <button type="button" onClick={() => { onError(''); setRetry(n => n + 1); }} disabled={disabled}>Retry payment fields</button>
+    </> : <p role="status" style={{ minHeight: 108, boxSizing: 'border-box', margin: 0 }}>Loading secure payment options…</p>)}
   </div>;
 }
