@@ -819,7 +819,7 @@ export default function CheckoutPage() {
     const paymentBlock = checkingDiscount ? { target: 'pay', message: 'Checking your discount and order total. Give it a moment.' }
       : !stripeAddressReady ? { target: 'delivery', message: 'Complete your email and delivery address before paying.' }
       : !sameBilling && !separateBillingReady ? { target: 'billing', message: 'Complete the billing address or use your shipping address.' }
-      : !stripeReady ? { target: 'payment', message: stripeStartupError ? 'Payment fields didn’t load. Use Retry payment fields.' : 'Secure payment is connecting. Give it a moment.' }
+      : !stripeReady ? { target: 'payment', message: stripeStartupError ? 'Payment is temporarily unavailable. Your bag is saved.' : 'Secure payment is connecting. Give it a moment.' }
       : !paymentComplete ? { target: 'payment', message: 'Complete the payment details below to continue.' }
       : null;
     const paymentReady = !paymentBlock;
