@@ -891,7 +891,7 @@ export default function CheckoutPage() {
             <button type="submit" disabled={submitting} style={{ ...actionStyle, opacity: submitting ? 0.6 : 1 }}>Continue to payment</button>
           </>}
           {showPayment && <div data-pay-section="delivery" style={{ background: '#fafafa', border: '1px solid #ddd', borderRadius: 6, padding: 16, fontSize: 13 }}>
-            <h2 ref={stripeStepHeadingRef} tabIndex={-1} style={oneTitle}>Contact &amp; delivery</h2>
+            <h2 ref={stripeStepHeadingRef} tabIndex={-1} style={oneTitle}>Delivering to</h2>
             {helpAt('delivery')}
             {shipping.name?.trim() && <div style={{ overflowWrap: 'anywhere' }}>{shipping.name.trim()}</div>}
             <div><strong>Contact:</strong> {email}</div>
