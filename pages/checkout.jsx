@@ -143,14 +143,14 @@ function OrderItemsPanel({
     <div style={reviewCard}>
       <div>
         {cart.map((item) => (
-          <div key={item.id} style={summaryItem}>
+          <div key={item.id} style={{ ...summaryItem, gap: 12 }}>
             <div style={summaryImgWrap}>
               <ProductVisual id={item.id} images={item.images} alt={item.name} width={48} hoverSwap={false} />
               <span style={qtyBadge}>{item.quantity}</span>
             </div>
             <div style={{ flex: 1 }}>
               <div style={{ fontSize: 14 }}>{item.name}</div>
-              <div style={{ fontSize: 12, color: T.soft, marginTop: 2 }}>{item.size}</div>
+              <div style={{ fontSize: 12, color: T.soft, marginTop: 8 }}>{item.size}</div>
             </div>
             <div style={{ fontSize: 14, fontWeight: item.id === TASSEL_GIFT.id ? 700 : 400, color: item.id === TASSEL_GIFT.id ? T.green : T.ink }}>
               {item.id === TASSEL_GIFT.id ? 'FREE' : `$${(item.price * item.quantity).toFixed(2)}`}
@@ -185,9 +185,9 @@ function OrderItemsPanel({
           <span style={{ color: T.soft }}>Shipping</span>
           <span>{!addressEntered ? 'Enter address' : (shippingCost === 0 ? 'Free' : `$${shippingCost.toFixed(2)}`)}</span>
         </div>
-        {shippingEstimate && <p style={{ color: T.soft, fontSize: 12, margin: '0 0 10px' }}>{shippingEstimate}</p>}
-        <div style={{ ...summaryRow, borderTop: `1px solid ${T.line}`, paddingTop: 12, marginTop: 4 }}>
-          <span style={{ fontFamily: T.sans, fontSize: 17, fontWeight: 700 }}>Total</span>
+        {shippingEstimate && <p style={{ color: T.soft, fontSize: 12, margin: '0 0 8px' }}>{shippingEstimate}</p>}
+        <div style={{ ...summaryRow, borderTop: `1px solid ${T.line}`, paddingTop: 12, marginTop: 8 }}>
+          <span style={{ fontFamily: T.sans, fontSize: 18, lineHeight: '24px', fontWeight: 700 }}>Total</span>
           <span style={{ fontFamily: T.sans, fontSize: 20, fontWeight: 700 }}>${grandTotal.toFixed(2)}</span>
         </div>
       </div>
@@ -801,9 +801,9 @@ export default function CheckoutPage() {
   if (!hydrated || cart.length === 0) return null;
 
   if (STRIPE_ONLY) {
-    const oneInput = { ...bigInput, height: 52, padding: '0 13px', border: '1px solid #aaa', borderRadius: 6, fontFamily: 'inherit' };
-    const oneTitle = { ...stepTitle, fontFamily: 'inherit' };
-    const oneLabel = { fontSize: 14, margin: '16px 0 8px', fontWeight: 600, color: T.ink };
+    const oneInput = { ...bigInput, height: 52, padding: '0 12px', border: '1px solid #aaa', borderRadius: 6, fontFamily: 'inherit' };
+    const oneTitle = { margin: '0 0 12px', color: T.ink, fontFamily: 'inherit', fontSize: 18, fontWeight: 700, lineHeight: '24px' };
+    const oneLabel = { fontSize: 14, margin: '0 0 8px', fontWeight: 600, color: T.ink };
     const section = { marginTop: 24 };
     const showPayment = step === 2;
     const paymentBlock = checkingDiscount ? { target: 'pay', message: 'Checking your discount and order total. Give it a moment.' }
@@ -813,7 +813,7 @@ export default function CheckoutPage() {
       : !paymentComplete ? { target: 'payment', message: 'Complete the payment details below to continue.' }
       : null;
     const paymentReady = !paymentBlock;
-    const actionStyle = { ...bigButton, height: 54, borderRadius: 6, marginTop: 22 };
+    const actionStyle = { ...bigButton, height: 54, borderRadius: 6, marginTop: 24 };
     // Warm the card form without exposing any hidden fields to keyboard or
     // screen-reader users. Keep both Stripe hosts mounted across step changes.
     const paymentVisibility = showPayment ? section : {
@@ -864,7 +864,7 @@ export default function CheckoutPage() {
           <ExpressStripeCheckout amount={grandTotal} items={cart} discountCode={appliedDiscount?.code || ''}
             freeShipping={shippingCost === 0} disabled={submitting || checkingDiscount} onBusy={setSubmitting}
             getContext={() => ({ eventId: generateEventId(), url: window.location.href, attribution: getStoredAttribution(), sessionId: getSessionId() })} />
-          <p aria-live="polite" style={{ color: T.soft, fontSize: 13, fontWeight: 600, margin: '0 0 10px' }}>
+          <p aria-live="polite" style={{ color: T.soft, fontSize: 13, fontWeight: 600, margin: '0 0 12px' }}>
             {showPayment ? 'Step 2 of 2 · Payment' : 'Step 1 of 2 · Delivery'}
           </p>
           {!showPayment && <>
@@ -872,8 +872,8 @@ export default function CheckoutPage() {
               <section aria-labelledby="checkout-contact">
                 <h1 id="checkout-contact" style={oneTitle} ref={stripeStepHeadingRef} tabIndex={-1}>Contact</h1>
                 <input type="email" placeholder="Email" aria-label="Email" value={email} onChange={(e) => setEmail(e.target.value)}
-                  onBlur={handleEmailBlur} style={{ ...oneInput, marginTop: 12 }} autoComplete="email" required />
-                <label style={checkboxLabel}>
+                  onBlur={handleEmailBlur} style={oneInput} autoComplete="email" required />
+                <label style={{ ...checkboxLabel, gap: 8 }}>
                   <input type="checkbox" checked={newsletter} onChange={(e) => setNewsletter(e.target.checked)} />
                   Email me with news and offers
                 </label>
@@ -890,23 +890,23 @@ export default function CheckoutPage() {
             {errorNotice}
             <button type="submit" disabled={submitting} style={{ ...actionStyle, opacity: submitting ? 0.6 : 1 }}>Continue to payment</button>
           </>}
-          {showPayment && <div data-pay-section="delivery" style={{ background: '#fafafa', border: '1px solid #ddd', borderRadius: 6, padding: '12px 13px', fontSize: 13 }}>
-            <h2 ref={stripeStepHeadingRef} tabIndex={-1} style={{ margin: '0 0 6px', fontSize: 'inherit' }}>Contact &amp; delivery</h2>
+          {showPayment && <div data-pay-section="delivery" style={{ background: '#fafafa', border: '1px solid #ddd', borderRadius: 6, padding: 16, fontSize: 13 }}>
+            <h2 ref={stripeStepHeadingRef} tabIndex={-1} style={oneTitle}>Contact &amp; delivery</h2>
             {helpAt('delivery')}
             {shipping.name?.trim() && <div style={{ overflowWrap: 'anywhere' }}>{shipping.name.trim()}</div>}
             <div><strong>Contact:</strong> {email}</div>
             <div><strong>Deliver to:</strong> {shipping.address}{shipping.apt ? `, ${shipping.apt}` : ''}, {shipping.city}, {shipping.state} {shipping.zip}</div>
             <button type="button" disabled={submitting} onClick={() => goToStep(1)}
-              style={{ border: 0, background: 'transparent', padding: '9px 0 0', cursor: 'pointer', textDecoration: 'underline' }}>
+              style={{ border: 0, background: 'transparent', padding: '8px 0 0', cursor: 'pointer', textDecoration: 'underline' }}>
               Back to delivery
             </button>
           </div>}
           {showPayment && (
             <section style={section} aria-labelledby="checkout-billing" data-pay-section="billing">
               <fieldset disabled={submitting} style={{ padding: 0, border: 0, margin: 0, minWidth: 0 }}>
-                <h2 id="checkout-billing" style={{ ...oneLabel, marginTop: 0 }}>Billing address</h2>
+                <h2 id="checkout-billing" style={oneTitle}>Billing address</h2>
                 {helpAt('billing')}
-                <label style={{ ...checkboxLabel, marginTop: 0 }}>
+                <label style={{ ...checkboxLabel, gap: 8, marginTop: 0 }}>
                   <input type="checkbox" checked={sameBilling} onChange={(e) => setSameBilling(e.target.checked)} />
                   Use shipping address as billing address
                 </label>
@@ -919,7 +919,7 @@ export default function CheckoutPage() {
           <section style={paymentVisibility} aria-hidden={!showPayment} inert={showPayment ? undefined : ''} aria-labelledby="checkout-payment" data-pay-section="payment">
             <h2 id="checkout-payment" style={oneTitle}>Payment</h2>
             {helpAt('payment')}
-            <p style={{ fontSize: 14, color: T.soft, margin: '5px 0 12px' }}>All transactions are secure and encrypted.</p>
+            <p style={{ fontSize: 14, color: T.soft, margin: '0 0 12px' }}>All transactions are secure and encrypted.</p>
             <DeferredStripePayment validateRef={validatePaymentRef} onComplete={setPaymentComplete} onStartupError={setStripeStartupError}
               submitRef={stripeSubmitRef} onReady={setStripeReady} onBusy={setSubmitting} disabled={submitting || !showPayment} onError={setError}
               getBillingAddress={() => sameBilling ? shipping : separateBillingReady ? billing : null}
@@ -929,7 +929,7 @@ export default function CheckoutPage() {
           </section>
           {showPayment && <>
             {errorNotice}
-            <fieldset disabled={submitting} style={{ border: 0, padding: 0, margin: '0 0 12px', minWidth: 0 }}>
+            <fieldset disabled={submitting} style={{ border: 0, padding: 0, margin: '16px 0 0', minWidth: 0 }}>
               <CheckoutDiscount discountCode={discountCode} setDiscountCode={setDiscountCode} discountMessage={discountMessage} setDiscountMessage={setDiscountMessage} appliedDiscount={appliedDiscount} clearDiscount={clearDiscount} handleApplyDiscount={handleApplyDiscount} />
             </fieldset>
             <div data-pay-section="pay">
