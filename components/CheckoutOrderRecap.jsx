@@ -1,4 +1,6 @@
 import React from 'react';
+import ProductVisual from './ProductVisual';
+import { getProductById, TASSEL_GIFT } from '../lib/products';
 import { T } from '../lib/theme';
 import { standardDeliveryWindow } from '../lib/standardDeliveryWindow';
 
@@ -23,7 +25,8 @@ function DeliveryWindow() {
   const { start, end, countdown } = standardDeliveryWindow(new Date(minute * 60000));
   return (
     <div style={{ paddingBottom: 12, borderBottom: '1px solid ' + T.line }}>
-      <p style={orderHeading}>Estimated delivery: {start} – {end}</p>
+      <p style={{ color: T.soft, fontSize: 14, lineHeight: '20px', fontWeight: 600, margin: '0 0 4px' }}>Arrival by</p>
+      <p style={orderHeading}>{start} – {end}</p>
       <p style={{ color: T.soft, fontSize: 14, lineHeight: '20px', margin: '4px 0 0' }}>
         If you order in the next <strong>{countdown}</strong> (by 3 a.m. your time).
       </p>
@@ -33,16 +36,21 @@ function DeliveryWindow() {
 
 export default function CheckoutOrderRecap({ items, total, checkingDiscount, datedEstimate, deliveryFallback }) {
   return (
-    <section aria-labelledby="checkout-review-heading" style={{ display: 'grid', gap: 12, padding: 16, marginTop: 16, border: '1px solid ' + T.line, borderRadius: 6, background: '#fafafa', color: T.ink }}>
+    <section aria-label="Order summary" style={{ display: 'grid', gap: 12, padding: 16, marginTop: 16, border: '1px solid ' + T.line, borderRadius: 6, background: '#fafafa', color: T.ink }}>
       {datedEstimate ? <DeliveryWindow /> : deliveryFallback && <p style={{ color: T.soft, fontSize: 14, margin: 0 }}>{deliveryFallback}</p>}
-      <h2 id="checkout-review-heading" style={orderHeading}>Order summary</h2>
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 }}>
-        {items.map(item => (
-          <li key={item.id} style={{ display: 'grid', gridTemplateColumns: 'max-content minmax(0, 1fr)', gap: 8, alignItems: 'baseline', fontSize: 14, overflowWrap: 'anywhere' }}>
-            <span>{item.quantity} ×</span>
-            <span>{item.name}{item.size && <span style={{ color: T.soft }}> · {item.size}</span>}</span>
-          </li>
-        ))}
+        {items.map(item => {
+          const product = item.id === TASSEL_GIFT.id ? TASSEL_GIFT : getProductById(item.id);
+          return (
+            <li key={item.id} style={{ display: 'grid', gridTemplateColumns: '40px max-content minmax(0, 1fr)', gap: 8, alignItems: 'center', fontSize: 14, overflowWrap: 'anywhere' }}>
+              <div aria-hidden="true" style={{ width: 40, height: 40, border: '1px solid ' + T.line, borderRadius: 4, overflow: 'hidden', boxSizing: 'border-box', backgroundColor: '#fff' }}>
+                <ProductVisual id={item.id} images={product?.images || item.images} width={38} hoverSwap={false} />
+              </div>
+              <span>{item.quantity} ×</span>
+              <span>{item.name}{item.size && <span style={{ color: T.soft }}> · {item.size}</span>}</span>
+            </li>
+          );
+        })}
       </ul>
       <div style={{ ...totalRow, ...orderHeading }}>
         <span>{checkingDiscount ? 'Order total updating' : 'Order total'}</span>
