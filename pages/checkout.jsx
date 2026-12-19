@@ -1292,7 +1292,7 @@ export default function CheckoutPage() {
                     Back
                   </button>}
                   <button type="submit" className={STRIPE_ONLY ? 'checkout-pay' : undefined} disabled={submitting || !(STRIPE_ONLY ? stripeReady : squareReady)} style={{ ...bigButton, flex: 1, opacity: submitting || !(STRIPE_ONLY ? stripeReady : squareReady) ? 0.6 : 1 }}>
-                    {submitting ? 'Processing…' : STRIPE_ONLY ? 'Place your order' : `Complete Order — $${grandTotal.toFixed(2)}`}
+                    {submitting ? 'Processing…' : 'Place your order'}
                   </button>
                 </div>
 
