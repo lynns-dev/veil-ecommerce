@@ -861,23 +861,12 @@ export default function CheckoutPage() {
         <div ref={formTopRef} />
         <form onSubmit={showPayment ? submitPayment : submitDelivery} style={{ position: 'relative' }}
           aria-label={showPayment ? 'Payment details' : 'Contact and delivery'}>
-          <p aria-live="polite" style={{ color: T.soft, fontSize: 13, fontWeight: 600, margin: '0 0 10px' }}>
-            {showPayment ? 'Step 2 of 2 · Payment' : 'Step 1 of 2 · Delivery'}
-          </p>
           <ExpressStripeCheckout amount={grandTotal} items={cart} discountCode={appliedDiscount?.code || ''}
             freeShipping={shippingCost === 0} disabled={submitting || checkingDiscount} onBusy={setSubmitting}
             getContext={() => ({ eventId: generateEventId(), url: window.location.href, attribution: getStoredAttribution(), sessionId: getSessionId() })} />
-          <section style={paymentVisibility} aria-hidden={!showPayment} inert={showPayment ? undefined : ''} aria-labelledby="checkout-payment" data-pay-section="payment">
-            <h2 id="checkout-payment" ref={showPayment ? stripeStepHeadingRef : undefined} tabIndex={showPayment ? -1 : undefined} style={oneTitle}>Payment</h2>
-            {helpAt('payment')}
-            <p style={{ fontSize: 14, color: T.soft, margin: '5px 0 12px' }}>All transactions are secure and encrypted.</p>
-            <DeferredStripePayment validateRef={validatePaymentRef} onComplete={setPaymentComplete} onStartupError={setStripeStartupError}
-              submitRef={stripeSubmitRef} onReady={setStripeReady} onBusy={setSubmitting} disabled={submitting || !showPayment} onError={setError}
-              getBillingAddress={() => sameBilling ? shipping : separateBillingReady ? billing : null}
-              getPayload={() => ({ items: cart, email: email.trim(), shipping, amount: grandTotal,
-                discountCode: appliedDiscount?.code || '', freeShipping: shippingCost === 0, shippingProtection: 0,
-                eventId: generateEventId(), attribution: getStoredAttribution(), sessionId: getSessionId(), url: window.location.href })} />
-          </section>
+          <p aria-live="polite" style={{ color: T.soft, fontSize: 13, fontWeight: 600, margin: '0 0 10px' }}>
+            {showPayment ? 'Step 2 of 2 · Payment' : 'Step 1 of 2 · Delivery'}
+          </p>
           {!showPayment && <>
             <fieldset disabled={submitting} style={{ padding: 0, border: 0, margin: 0, minWidth: 0 }}>
               <section aria-labelledby="checkout-contact">
@@ -902,7 +891,7 @@ export default function CheckoutPage() {
             <button type="submit" disabled={submitting} style={{ ...actionStyle, opacity: submitting ? 0.6 : 1 }}>Continue to payment</button>
           </>}
           {showPayment && <div data-pay-section="delivery" style={{ background: '#fafafa', border: '1px solid #ddd', borderRadius: 6, padding: '12px 13px', fontSize: 13 }}>
-            <h2 style={{ margin: '0 0 6px', fontSize: 'inherit' }}>Contact &amp; delivery</h2>
+            <h2 ref={stripeStepHeadingRef} tabIndex={-1} style={{ margin: '0 0 6px', fontSize: 'inherit' }}>Contact &amp; delivery</h2>
             {helpAt('delivery')}
             {shipping.name?.trim() && <div style={{ overflowWrap: 'anywhere' }}>{shipping.name.trim()}</div>}
             <div><strong>Contact:</strong> {email}</div>
@@ -927,6 +916,17 @@ export default function CheckoutPage() {
               </fieldset>
             </section>
           )}
+          <section style={paymentVisibility} aria-hidden={!showPayment} inert={showPayment ? undefined : ''} aria-labelledby="checkout-payment" data-pay-section="payment">
+            <h2 id="checkout-payment" style={oneTitle}>Payment</h2>
+            {helpAt('payment')}
+            <p style={{ fontSize: 14, color: T.soft, margin: '5px 0 12px' }}>All transactions are secure and encrypted.</p>
+            <DeferredStripePayment validateRef={validatePaymentRef} onComplete={setPaymentComplete} onStartupError={setStripeStartupError}
+              submitRef={stripeSubmitRef} onReady={setStripeReady} onBusy={setSubmitting} disabled={submitting || !showPayment} onError={setError}
+              getBillingAddress={() => sameBilling ? shipping : separateBillingReady ? billing : null}
+              getPayload={() => ({ items: cart, email: email.trim(), shipping, amount: grandTotal,
+                discountCode: appliedDiscount?.code || '', freeShipping: shippingCost === 0, shippingProtection: 0,
+                eventId: generateEventId(), attribution: getStoredAttribution(), sessionId: getSessionId(), url: window.location.href })} />
+          </section>
           {showPayment && <>
             {errorNotice}
             <fieldset disabled={submitting} style={{ border: 0, padding: 0, margin: '0 0 12px', minWidth: 0 }}>
