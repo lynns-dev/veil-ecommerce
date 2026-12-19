@@ -4,6 +4,8 @@ import StripeCheckoutButton from '../components/StripeCheckoutButton';
 import DeferredStripePayment from '../components/DeferredStripePayment';
 import ExpressStripeCheckout from '../components/ExpressStripeCheckout';
 import CheckoutDiscount from '../components/CheckoutDiscount';
+import CheckoutOrderRecap from '../components/CheckoutOrderRecap';
+import { standardDeliveryEligible } from '../lib/standardDeliveryWindow';
 import { paymentFetch } from '../lib/paymentFetch';
 import ShopPayWallet from '../components/ShopPayWallet';
 import React from 'react';
@@ -16,7 +18,7 @@ import {
   createSquareCard, tokenizeSquareCard,
   createApplePayButton, createGooglePayButton, tokenizeWallet,
 } from '../lib/squareClient';
-import { TASSEL_GIFT } from '../lib/products';
+import { TASSEL_GIFT, getProductById } from '../lib/products';
 import { computeCartTotals } from '../lib/cartTotals';
 import { fbTrack, generateEventId, refreshPixelIdentity } from '../lib/fbPixel';
 import { firstTimeThisSession, cartSignature } from '../lib/funnelTracking';
@@ -806,6 +808,14 @@ export default function CheckoutPage() {
     const oneLabel = { fontSize: 14, margin: '0 0 8px', fontWeight: 600, color: T.ink };
     const section = { marginTop: 24 };
     const showPayment = step === 2;
+    // The standard window applies to stocked catalog items in the contiguous U.S.
+    // Unknown/stale SKUs, preorders and known unavailable products cannot advertise it.
+    const datedEstimate = stripeAddressReady && standardDeliveryEligible(shipping.state) &&
+      cart.every(item => {
+        const product = item.id === TASSEL_GIFT.id ? TASSEL_GIFT : getProductById(item.id);
+        return product && !product.preorder && !product.soldOut && product.inStock !== false;
+      });
+    const deliveryFallback = stripeAddressReady && shipping.state === 'PR' ? veilDeliveryEstimate(shipping.state) : '';
     const paymentBlock = checkingDiscount ? { target: 'pay', message: 'Checking your discount and order total. Give it a moment.' }
       : !stripeAddressReady ? { target: 'delivery', message: 'Complete your email and delivery address before paying.' }
       : !sameBilling && !separateBillingReady ? { target: 'billing', message: 'Complete the billing address or use your shipping address.' }
@@ -855,7 +865,7 @@ export default function CheckoutPage() {
     return (
       <OnePageCheckout total={grandTotal} summary={<OrderItemsPanel cart={cart} subtotal={subtotal} giftValue={giftValue} hasGift={hasGift}
         totalSavings={totalSavings} shippingCost={shippingCost} addressEntered grandTotal={grandTotal}
-        shippingEstimate={addressEntered ? veilDeliveryEstimate(shipping.state) : ''}
+        shippingEstimate={showPayment ? '' : shipping.state === 'PR' && addressEntered ? veilDeliveryEstimate(shipping.state) : ''}
         discountCode={discountCode} setDiscountCode={setDiscountCode} discountMessage={discountMessage} setDiscountMessage={setDiscountMessage}
         appliedDiscount={appliedDiscount} clearDiscount={clearDiscount} handleApplyDiscount={handleApplyDiscount} />}>
         <div ref={formTopRef} />
@@ -932,6 +942,8 @@ export default function CheckoutPage() {
             <fieldset disabled={submitting} style={{ border: 0, padding: 0, margin: '16px 0 0', minWidth: 0 }}>
               <CheckoutDiscount discountCode={discountCode} setDiscountCode={setDiscountCode} discountMessage={discountMessage} setDiscountMessage={setDiscountMessage} appliedDiscount={appliedDiscount} clearDiscount={clearDiscount} handleApplyDiscount={handleApplyDiscount} />
             </fieldset>
+            <CheckoutOrderRecap items={cart} total={grandTotal} checkingDiscount={checkingDiscount}
+              datedEstimate={datedEstimate} deliveryFallback={deliveryFallback} />
             <div data-pay-section="pay">
               {helpAt('pay')}
             <button type="submit" disabled={submitting} aria-disabled={!paymentReady || undefined}
@@ -941,7 +953,7 @@ export default function CheckoutPage() {
                 e.preventDefault();
                 void submitPayment({ preventDefault() {}, currentTarget: e.currentTarget.form });
               }}
-              style={{ ...actionStyle, opacity: submitting || !paymentReady ? 0.6 : 1 }}>
+              style={{ ...actionStyle, marginTop: 12, opacity: submitting || !paymentReady ? 0.6 : 1 }}>
               {submitting ? 'Processing…' : 'Pay now'}
             </button>
             </div>
