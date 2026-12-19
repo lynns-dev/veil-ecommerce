@@ -17,13 +17,13 @@ export default function CheckoutDiscount({ discountCode, setDiscountCode, discou
     setDiscountCode('');
     setDiscountMessage('Discount removed.');
   };
-  return <div style={{ marginTop: 6 }}>
-    <SaleCallout appliedDiscount={appliedDiscount} onApply={handleApplyDiscount} style={{ marginBottom: 10 }} />
+  return <div style={{ marginTop: 8 }}>
+    <SaleCallout appliedDiscount={appliedDiscount} onApply={handleApplyDiscount} style={{ marginBottom: 12 }} />
     {appliedDiscount && <div style={{ display: 'flex', gap: 12, alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
       <span style={{ fontSize: 13, color: T.ink }}><strong>{checkoutDiscountLabel(appliedDiscount)}</strong> applied</span>
       <button type="button" onClick={remove} disabled={pending} aria-label={`Remove discount code ${checkoutDiscountLabel(appliedDiscount)}`} style={{ border: 0, background: 'transparent', textDecoration: 'underline', color: T.ink, cursor: 'pointer', padding: '8px 0 8px 12px', minHeight: 44, fontSize: 13 }}>Remove</button>
     </div>}
-    <label htmlFor={id} style={{ display: 'block', marginBottom: 6, fontSize: 13, color: T.ink, fontWeight: 600 }}>Discount code</label>
+    <label htmlFor={id} style={{ display: 'block', marginBottom: 8, fontSize: 13, color: T.ink, fontWeight: 600 }}>Discount code</label>
     <div style={{ display: 'flex', gap: 8 }}>
       <input id={id} placeholder="Enter a code" value={discountCode} disabled={pending} autoComplete="off" autoCapitalize="characters" spellCheck={false} aria-invalid={failed || undefined} aria-describedby={discountMessage ? `${id}-message` : undefined}
         onChange={e => { setDiscountCode(e.target.value); setDiscountMessage(''); }}
