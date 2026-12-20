@@ -57,7 +57,7 @@ export default async function handler(req, res) {
     const reference = crypto.randomUUID();
     const experimentTrackingExcluded = isExcludedTraffic(req);
     const experimentAttribution = experimentTrackingExcluded ? null : snapshotExperimentAttribution(body.experiments, visitorIdFrom(req) || body.sessionId, body.experimentDevice);
-    const { stripe, route, publicKey } = getNewStripeCheckout(req.headers['x-veil-stripe-routing'] === 'v1');
+    const { stripe, route, publicKey } = await getNewStripeCheckout(req.headers['x-veil-stripe-routing'] === 'v1');
     const pending = { ...(route === 'destination' ? { stripeAccountRoute: route } : {}), experimentTrackingExcluded, experimentAttribution, origin, amount: quote.total, items: quote.items, email: stripeCollectsDelivery ? null : body.email, shipping: stripeCollectsDelivery ? null : body.shipping, ...(express ? { express: true } : {}), ...(delivery ? { delivery: true } : {}), eventId: body.eventId, url: body.url, attribution: body.attribution, sessionId: body.sessionId, shippingProtection: Number(body.shippingProtection || 0), browser: getBrowserContext(req) };
     // A fresh express session can't be used until its client secret is returned.
     // Persist the order and session ID together before returning that secret.
