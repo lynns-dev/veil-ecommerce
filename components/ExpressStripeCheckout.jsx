@@ -163,7 +163,7 @@ export default function ExpressStripeCheckout({ amount, items, discountCode, fre
       });
       const session = paymentFetch('/api/stripe/session', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-Veil-Stripe-Routing': 'v1' },
         signal: controller.signal,
         body: JSON.stringify({
           ...order.getContext(), checkoutFlow: 'express', amount: order.amount,
@@ -173,12 +173,12 @@ export default function ExpressStripeCheckout({ amount, items, discountCode, fre
         }),
       }).then(async response => {
         if (!response.ok) throw new Error('Express checkout is unavailable.');
-        return (await response.json()).clientSecret;
+        return response.json();
       });
-      const [Stripe, clientSecret] = await Promise.all([stripe, session]);
+      const [Stripe, { clientSecret, publishableKey }] = await Promise.all([stripe, session]);
       if (!active()) return;
       if (!clientSecret) { settled(false, 'missing-session'); return; }
-      const sdk = Stripe(pk).initCheckoutElementsSdk({ clientSecret });
+      const sdk = Stripe(publishableKey || pk).initCheckoutElementsSdk({ clientSecret });
       const actionsReady = sdk.loadActions();
       // Start the frame while Stripe prepares its confirmation actions.
       try {

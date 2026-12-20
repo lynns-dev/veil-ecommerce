@@ -5,6 +5,8 @@
 // calling the payment API. This route is admin-only (protected by
 // middleware.js's session check on /api/admin/*).
 
+import { getMigrationStripe } from '../../../../lib/stripeCheckoutServer';
+import { stripeKV } from '../../../../lib/stripeCheckout';
 import { getStripe } from '../../../../lib/stripeServer';
 import { refundCapture } from '../../../../lib/paypal';
 import { refundCharge as refundQuickBooksCharge } from '../../../../lib/qbPaymentsServer';
@@ -26,7 +28,18 @@ export default async function handler(req, res) {
     if (!orderId || !processor) return res.status(400).json({ error: 'Missing order id or processor' });
 
     if (processor === 'stripe') {
-      const stripe = getStripe();
+      if (typeof orderId !== 'string' || !/^pi_[a-zA-Z0-9]+$/.test(orderId)) {
+        return res.status(400).json({ error: 'Invalid Stripe payment identifier' });
+      }
+      const destination = await stripeKV(['GET', `stripe:payment-account:${orderId}`]) === 'destination';
+      const stripe = destination ? getMigrationStripe() : getStripe();
+      if (destination) {
+        const payment = await stripe.paymentIntents.retrieve(orderId);
+        const origin = process.env.STRIPE_CHECKOUT_ORIGIN?.replace(/\/$/, '');
+        if (!origin || payment.metadata?.origin !== origin || payment.status !== 'succeeded') {
+          return res.status(409).json({ error: 'Stripe payment does not match a paid Veil order' });
+        }
+      }
       await stripe.refunds.create({ payment_intent: orderId });
     } else if (processor === 'paypal') {
       if (!captureId) return res.status(400).json({ error: 'Missing PayPal capture id — this order predates refund support.' });

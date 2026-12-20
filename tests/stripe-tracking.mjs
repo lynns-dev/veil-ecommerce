@@ -4,11 +4,13 @@ import vm from 'node:vm';
 import crypto from 'node:crypto';
 const db=new Map(),queue=new Map(),orders=new Map(),writes=[];
 let failCharge=false,wrongOrigin=false,wrongAmount=false;
+let destinationReads = 0;
 const payment={id:'pi_fixture',status:'succeeded',currency:'usd',amount_received:2900,latest_charge:'ch_fixture',metadata:{origin:'https://store.test'},shipping:{name:'Existing Recipient',address:{line1:'Keep Address',country:'US'}}};
 const stripe={paymentIntents:{retrieve:async()=>({...payment,amount_received:wrongAmount?1:2900,metadata:{origin:wrongOrigin?'https://other.test':'https://store.test'}}),update:async(id,payload)=>{writes.push({object:'payment',id,payload});return payload;}},charges:{retrieve:async()=>({id:'ch_fixture',paid:true,payment_intent:'pi_fixture',shipping:payment.shipping}),update:async(id,payload)=>{if(failCharge)throw new Error('Stripe unavailable');writes.push({object:'charge',id,payload});return payload;}}};
 const context=vm.createContext({process:{env:{KV_REST_API_URL:'https://kv.test',KV_REST_API_TOKEN:'fixture',STRIPE_CHECKOUT_ORIGIN:'https://store.test'}},console:{error(){}},fetch:async(_,o)=>{
 const [op,key,a,b]=JSON.parse(o.body);let result;
 if(op==='SET'){result=db.has(key)?null:'OK';if(result)db.set(key,a);}
+if(op==='GET')result=db.get(key)||null;
 if(op==='EVAL'){db.delete(b);result=1;}
 if(op==='HSET'){queue.set(a,b);result=1;}
 if(op==='HGET')result=queue.get(a)||null;
@@ -17,7 +19,7 @@ if(op==='HKEYS')result=[...queue.keys()];if(op==='INCR')result=1;
 return {ok:true,json:async()=>({result})};}});
 const synth=exports=>new vm.SyntheticModule(Object.keys(exports),function(){for(const[k,v]of Object.entries(exports))this.setExport(k,v)},{context});
 const mod=new vm.SourceTextModule(await fs.readFile('lib/stripeTracking.js','utf8'),{context});
-await mod.link(spec=>spec==='crypto'?synth({createHash:crypto.createHash,randomUUID:crypto.randomUUID}):spec.endsWith('stripeServer')?synth({getStripe:()=>stripe}):synth({getOrders:async()=>[],dateKeysForRange:()=>[],updateOrderStatus:async(id,patch)=>{const next={...orders.get(id),...patch};orders.set(id,next);return next;}}));await mod.evaluate();const api=mod.namespace;
+await mod.link(spec=>spec==='crypto'?synth({createHash:crypto.createHash,randomUUID:crypto.randomUUID}):spec.endsWith('stripeServer')?synth({getStripe:()=>stripe}):spec.endsWith('stripeCheckoutServer')?synth({getMigrationStripe:()=>{destinationReads++;return stripe;}}):synth({getOrders:async()=>[],dateKeysForRange:()=>[],updateOrderStatus:async(id,patch)=>{const next={...orders.get(id),...patch};orders.set(id,next);return next;}}));await mod.evaluate();const api=mod.namespace;
 const order={id:'pi_fixture',processor:'stripe',amount:29,trackingNumber:'TRACK1',carrier:'USPS',trackingUrl:'https://tracking.test/1',shippedAt:'2026-11-20T00:00:00Z'};orders.set(order.id,order);
 await api.withTrackingLock(order.id,async()=>{await api.queueStripeTracking(order);await api.runStripeTrackingJob(order.id)});
 assert.equal(writes.length,2);for(const write of writes){assert.equal(write.payload.shipping.tracking_number,'TRACK1');assert.equal(write.payload.shipping.name,'Existing Recipient');assert.equal(write.payload.shipping.address.line1,'Keep Address');assert.equal(write.payload.metadata.tracking_url,order.trackingUrl);assert(!('amount' in write.payload));assert(!('receipt_email' in write.payload));}assert.equal(queue.size,0);assert.equal(orders.get(order.id).stripeTrackingSync.status,'synced');
@@ -28,4 +30,8 @@ wrongOrigin=true;await assert.rejects(()=>api.syncStripeTracking(order),/another
 const count=writes.length;await api.syncStripeTracking({...order,processor:'square'});assert.equal(writes.length,count);
 await api.withTrackingLock(order.id,async()=>{await assert.rejects(()=>api.withTrackingLock(order.id,async()=>{}),/already/)});
 assert.equal(db.size,0);
+assert.equal(destinationReads,0);
+db.set('stripe:payment-account:pi_fixture','destination');
+await api.syncStripeTracking(order);
+assert.equal(destinationReads,1);
 console.log('PASS payment + charge native tracking, metadata, address preservation, safe amount/origin checks, clear/correct tracking, durable partial-failure retry, other processors untouched, exclusive edit lock. No Stripe calls or real orders.');
