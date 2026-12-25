@@ -939,9 +939,6 @@ export default function CheckoutPage() {
           </section>
           {showPayment && <>
             {errorNotice}
-            <fieldset disabled={submitting} style={{ border: 0, padding: 0, margin: '16px 0 0', minWidth: 0 }}>
-              <CheckoutDiscount discountCode={discountCode} setDiscountCode={setDiscountCode} discountMessage={discountMessage} setDiscountMessage={setDiscountMessage} appliedDiscount={appliedDiscount} clearDiscount={clearDiscount} handleApplyDiscount={handleApplyDiscount} />
-            </fieldset>
             <CheckoutOrderRecap items={cart} total={grandTotal} checkingDiscount={checkingDiscount}
               datedEstimate={datedEstimate} deliveryFallback={deliveryFallback} />
             <div data-pay-section="pay">
@@ -1284,9 +1281,6 @@ export default function CheckoutPage() {
 
                 {error && <p ref={errorRef} style={errorText}>{error}</p>}
 
-                <fieldset disabled={submitting} style={{ border: 0, padding: 0, margin: '16px 0 0', minWidth: 0 }}>
-                  <CheckoutDiscount discountCode={discountCode} setDiscountCode={setDiscountCode} discountMessage={discountMessage} setDiscountMessage={setDiscountMessage} appliedDiscount={appliedDiscount} clearDiscount={clearDiscount} handleApplyDiscount={handleApplyDiscount} />
-                </fieldset>
                 <div style={{ display: 'flex', gap: 12, marginTop: 24 }}>
                   {!STRIPE_ONLY && <button type="button" onClick={() => goToStep(1)} style={bigButtonSecondary} disabled={submitting}>
                     Back
