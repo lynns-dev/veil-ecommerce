@@ -17,6 +17,7 @@ export default function CheckoutDiscount({ discountCode, setDiscountCode, discou
     setDiscountCode('');
     setDiscountMessage('Discount removed.');
   };
+  if (appliedDiscount?.automaticBogo) return <SaleCallout appliedDiscount={appliedDiscount} style={{ marginTop: 8 }} />;
   return <div style={{ marginTop: 8 }}>
     <SaleCallout appliedDiscount={appliedDiscount} onApply={handleApplyDiscount} style={{ marginBottom: 12 }} />
     {appliedDiscount && <div style={{ display: 'flex', gap: 12, alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>

@@ -1,5 +1,6 @@
 import { checkoutPromotionForCode } from '../../lib/checkoutPromotion';
-import { findPromo } from '../../lib/promos';
+import { findPromo, bogoDiscount, BOGO_CODE, BOGO_NO_STACK } from '../../lib/promos';
+import { getProductById } from '../../lib/products';
 // Public endpoint checkout calls to validate a discount code. Deliberately
 // doesn't expose the full code list (unlike a plain GET-all would) — only
 // confirms whether the specific submitted code is valid.
@@ -12,12 +13,18 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const { code, checkout } = req.body || {};
+  const { code, checkout, cart } = req.body || {};
   if (typeof code !== 'string' || !code.trim()) {
     return res.status(400).json({ valid: false });
   }
 
   try {
+    const canonical = Array.isArray(cart) ? cart.map(line => {
+      const product = getProductById(line?.id);
+      return product && { id: product.id, price: product.price, quantity: line.quantity };
+    }).filter(Boolean) : [];
+    if (bogoDiscount(canonical)) return res.status(200).json({ valid: false, blockedByBogo: true, message: BOGO_NO_STACK });
+    if (code.trim().toUpperCase() === BOGO_CODE) return res.status(200).json({ valid: false });
     const promo = findPromo(code);
     if (promo) return res.status(200).json({ valid: true, code: promo.code, type: promo.type, value: promo.value });
     const discounts = await getDiscounts();

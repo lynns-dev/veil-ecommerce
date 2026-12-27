@@ -26,7 +26,7 @@ await shipping.link(()=>{}); await shipping.evaluate();
 const quote = mod(read('lib/shopPayQuote.js'));
 await quote.link(path => ({
   './discountsStore':store, './checkoutPromotion':promotion,
-  './promos':synthetic({findPromo:()=>null}),
+  './promos':synthetic({findPromo:()=>null, bogoDiscount:()=>null, BOGO_CODE:'NEWYEAR-BOGO50', BOGO_NO_STACK:'Cannot combine'}),
   './products':synthetic({getProductById:id=>({id,name:'Original',price:({exact:50,above:50.01})[id] ?? 45}),TASSEL_GIFT:{id:'tassel',price:15}}),
   './shipping':shipping,
 }[path]));
@@ -64,7 +64,8 @@ assert.equal(verify.items.find(item=>item.id==='tassel').price,0);
 const api = mod(read('pages/api/validate-discount.js'));
 await api.link(path => ({
   '../../lib/discountsStore':store, '../../lib/checkoutPromotion':promotion,
-  '../../lib/promos':synthetic({findPromo:()=>null}),
+  '../../lib/promos':synthetic({findPromo:()=>null, bogoDiscount:()=>null, BOGO_CODE:'NEWYEAR-BOGO50', BOGO_NO_STACK:'Cannot combine'}),
+  '../../lib/products':synthetic({getProductById:()=>null}),
 }[path]));
 await api.evaluate();
 async function validate(code, checkout = true) {
