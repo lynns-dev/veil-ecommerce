@@ -1,3 +1,4 @@
+import { BOGO_CODE } from '../../../lib/promos';
 import { validateCheckout } from '../../../lib/validateCheckout';
 // Creates a Shop Pay Wallet session for the current cart — called right
 // before the modal opens (lib/shopPayClient.js). Trusts the client-supplied
@@ -32,6 +33,10 @@ export default async function handler(req, res) {
     if (!cart || cart.length === 0) return res.status(400).json({ error: 'No items in cart' });
     if (!amount || Number(amount) <= 0) return res.status(400).json({ error: 'Invalid amount' });
 
+    // This legacy Shopify-variant integration cannot submit a locally
+    // calculated automatic discount. Leave the modern wallet/other payment
+    // methods available rather than risk charging a different amount.
+    if (checked.discountCode === BOGO_CODE) return res.status(422).json({ error: 'Please use checkout to receive your automatic Buy One, Get One savings.' });
     const lineItems = mapCartToShopifyLineItems(cart);
     if (!lineItems) {
       // Not every item in this cart has a Shopify variant configured

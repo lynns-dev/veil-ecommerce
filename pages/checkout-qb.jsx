@@ -193,7 +193,7 @@ function OrderItemsPanel({
 
       <div style={{ marginTop: 6 }}>
         <SaleCallout style={{ marginBottom: 10 }} />
-        <div style={{ display: 'flex', gap: 10 }}>
+        {!appliedDiscount?.automaticBogo && <div style={{ display: 'flex', gap: 10 }}>
           <input
             placeholder="Discount code"
             value={discountCode}
@@ -212,7 +212,7 @@ function OrderItemsPanel({
             style={{ ...bigInput, height: 46, flex: 1 }}
           />
           <button type="button" style={{ ...smallOutlineButton, height: 46 }} onClick={handleApplyDiscount}>Apply</button>
-        </div>
+        </div>}
         {discountMessage && (
           <p style={{ fontSize: 12, color: appliedDiscount ? T.ink : '#a13d2b', marginTop: 8 }}>{discountMessage}</p>
         )}
@@ -512,7 +512,9 @@ export default function CheckoutPage({ qbEnvironment }) {
     if (!discountCode.trim()) return;
     setDiscountMessage('Checking…');
     const data = await applyDiscount(discountCode);
-    if (data.valid) {
+    if (data.blockedByBogo) {
+      setDiscountMessage(data.message);
+    } else if (data.valid) {
       setDiscountMessage(`Code "${data.code}" applied.`);
     } else if (data.error) {
       setDiscountMessage('Could not check that code — please try again.');

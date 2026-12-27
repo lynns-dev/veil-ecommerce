@@ -1,3 +1,4 @@
+import { bogoDiscount, BOGO_BANNER } from '../lib/promos';
 import StripeCheckoutButton from '../components/StripeCheckoutButton';
 const STRIPE_ONLY = process.env.NEXT_PUBLIC_STRIPE_CHECKOUT_ENABLED === 'true';
 import { activePromo } from '../lib/promos';
@@ -100,7 +101,7 @@ function InfoIcon(props) {
 
 export default function Offer3Page() {
   const router = useRouter();
-  const { clear, applyDiscount, appliedDiscount } = useCart();
+  const { clear, applyDiscount, selectedDiscount: appliedDiscount, bogoActive } = useCart();
 
   const [selectedId, setSelectedId] = React.useState('original');
   const [quantity, setQuantity] = React.useState(1);
@@ -233,7 +234,8 @@ export default function Offer3Page() {
   }, [router.isReady]);
 
   const subtotal = product.price * quantity;
-  const discountAmount = discountApplied
+  const automaticBogo = bogoActive ? bogoDiscount([{ ...product, quantity }]) : null;
+  const discountAmount = automaticBogo ? automaticBogo.value : discountApplied
     ? (appliedDiscount?.type === 'percent' ? Math.round(subtotal * ((appliedDiscount.value || 15) / 100) * 100) / 100 : Math.min(appliedDiscount?.value || 0, subtotal))
     : 0;
   const discountedSubtotal = subtotal - discountAmount;
@@ -501,7 +503,10 @@ export default function Offer3Page() {
         <title>VEIL — Complete Your Order</title>
       </Head>
 
-      {discountApplied && (
+      {bogoActive && (
+        <div style={{ background: T.ink, color: T.white, textAlign: 'center', padding: '10px 16px', fontSize: 11, letterSpacing: '0.06em' }}>{BOGO_BANNER}</div>
+      )}
+      {discountApplied && !automaticBogo && (
         <div style={{ background: T.ink, color: T.white, textAlign: 'center', padding: '10px 16px', fontSize: 11, letterSpacing: '0.14em', textTransform: 'uppercase' }}>
           Your {appliedDiscount?.value ?? 15}% discount has been applied &mdash; code {DISCOUNT_CODE}
         </div>
@@ -532,7 +537,7 @@ export default function Offer3Page() {
                 const p = PRODUCTS.find((x) => x.id === id);
                 if (!p) return null;
                 const active = id === selectedId;
-                const unitDiscounted = discountApplied ? Math.round(p.price * (1 - (appliedDiscount?.value ?? 15) / 100) * 100) / 100 : p.price;
+                const unitDiscounted = discountApplied && !automaticBogo ? Math.round(p.price * (1 - (appliedDiscount?.value ?? 15) / 100) * 100) / 100 : p.price;
                 return (
                   <button
                     type="button"
@@ -546,7 +551,7 @@ export default function Offer3Page() {
                     </div>
                     <div style={{ fontFamily: T.serif, fontSize: 14, fontWeight: 400 }}>{p.name}</div>
                     <div style={{ marginTop: 6, display: 'flex', alignItems: 'baseline', gap: 8 }}>
-                      {discountApplied && <span style={{ fontSize: 12, color: T.soft, textDecoration: 'line-through' }}>${p.price.toFixed(2)}</span>}
+                      {discountApplied && !automaticBogo && <span style={{ fontSize: 12, color: T.soft, textDecoration: 'line-through' }}>${p.price.toFixed(2)}</span>}
                       <span style={{ fontSize: 14, fontWeight: 700, color: T.ink }}>${unitDiscounted.toFixed(2)}</span>
                     </div>
                   </button>
@@ -696,7 +701,7 @@ export default function Offer3Page() {
 
           {error && <p ref={errorRef} style={errorText}>{error}</p>}
 
-          {STRIPE_ONLY ? <StripeCheckoutButton onBusy={setSubmitting} disabled={submitting} onError={setError} getPayload={() => ({ items: [{ ...product, quantity }], email, shipping, amount: grandTotal, discountCode: appliedDiscount?.code || '', freeShipping: shippingCost === 0, shippingProtection: shippingProtectionCost, eventId: generateEventId(), attribution: getStoredAttribution(), sessionId: getSessionId(), url: window.location.href })} /> : (          <button className="cta-3d" type="submit" disabled={submitting || !squareReady} style={{ ...ctaBtn, width: '100%', marginTop: 24, height: 58, opacity: submitting || !squareReady ? 0.6 : 1 }}>
+          {STRIPE_ONLY ? <StripeCheckoutButton onBusy={setSubmitting} disabled={submitting} onError={setError} getPayload={() => ({ items: [{ ...product, quantity }], email, shipping, amount: grandTotal, discountCode: automaticBogo?.code || (discountApplied ? appliedDiscount?.code : '') || '', freeShipping: shippingCost === 0, shippingProtection: shippingProtectionCost, eventId: generateEventId(), attribution: getStoredAttribution(), sessionId: getSessionId(), url: window.location.href })} /> : (          <button className="cta-3d" type="submit" disabled={submitting || !squareReady} style={{ ...ctaBtn, width: '100%', marginTop: 24, height: 58, opacity: submitting || !squareReady ? 0.6 : 1 }}>
             {submitting ? 'Processing…' : `Complete Order — $${grandTotal.toFixed(2)}`}
           </button>)}
           <div style={secureNote}>
@@ -725,7 +730,7 @@ export default function Offer3Page() {
           </div>
           {discountAmount > 0 && (
             <div style={summaryRow}>
-              <span style={{ color: T.soft }}>Promo ({DISCOUNT_CODE})</span>
+              <span style={{ color: T.soft }}>{automaticBogo ? 'Buy One, Get One 50% Off — automatic' : `Promo (${DISCOUNT_CODE})`}</span>
               <span>&minus;${discountAmount.toFixed(2)}</span>
             </div>
           )}

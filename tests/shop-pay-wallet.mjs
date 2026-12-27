@@ -51,7 +51,7 @@ const mocks = {
   crypto: synthetic({ default: crypto }), './products': products,
   './experimentsStore': synthetic({ recordExposure: async () => {}, recordExperimentStep: async () => {} }),
   './discountsStore': synthetic({ getDiscounts: async () => [{ code: 'TEN', type: 'percent', value: 10 }] }),
-  './promos': synthetic({ findPromo: () => null }), './uniqueDiscounts': synthetic({ findUniqueDiscount: async () => null }),
+  './promos': synthetic({ findPromo: () => null, bogoDiscount: () => null, BOGO_CODE: 'NEWYEAR-BOGO50', BOGO_NO_STACK: 'Cannot combine' }), './uniqueDiscounts': synthetic({ findUniqueDiscount: async () => null }),
   './metaCapi': synthetic({ getBrowserContext: () => ({}) }),
   './orderFulfillment': synthetic({ fulfillOrder: async order => { fulfillmentCalls++; ledger.push(order); } }),
   './analyticsStore': synthetic({ getOrders: async () => ledger, todayKey: () => '2026-11-08' }),

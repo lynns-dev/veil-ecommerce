@@ -1,7 +1,7 @@
 import { useCart } from '../lib/useCart';
 import React, { useEffect, useState } from 'react';
 import { T } from '../lib/theme';
-import { activePromo } from '../lib/promos';
+import { activePromo, BOGO_BANNER, BOGO_NO_STACK } from '../lib/promos';
 
 // The running holiday sale (lib/promos.js), or null. Checked after mount
 // since storefront pages are statically built.
@@ -26,6 +26,12 @@ export default function SaleCallout({ appliedDiscount, onApply, style } = {}) {
   const promo = useActivePromo();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  if (state.bogoActive) return (
+    <div style={{ ...box, ...style }} role="status">
+      <p style={text}>{appliedDiscount?.automaticBogo ? '✓ ' + BOGO_NO_STACK
+        : BOGO_BANNER + '. Add two eligible fragrance jars; the lower-priced jar is half off.'}</p>
+    </div>
+  );
   if (!promo) return null;
 
   const applied = appliedDiscount?.code?.toUpperCase() === promo.code;

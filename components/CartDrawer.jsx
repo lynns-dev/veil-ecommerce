@@ -1,3 +1,5 @@
+import { useCart } from '../lib/useCart';
+import SaleCallout from './SaleCallout';
 import { checkoutDiscountLabel } from '../lib/checkoutPromotion';
 import { loadStripe } from '../lib/stripeJs';
 const STRIPE_ONLY = process.env.NEXT_PUBLIC_STRIPE_CHECKOUT_ENABLED === 'true';
@@ -27,6 +29,7 @@ export default function CartDrawer({
   appliedDiscount,  codeDiscountAmount, discountedTotal,
 }) {
   const router = useRouter();
+  const { bogoActive } = useCart();
   const [applePayReady, setApplePayReady] = React.useState(false);
   const [shopPayReady, setShopPayReady] = React.useState(false);
   const [payError, setPayError] = React.useState('');
@@ -299,6 +302,7 @@ export default function CartDrawer({
 
 
         <div style={{ borderTop: `1px solid ${T.line}`, paddingTop: 20, marginTop: 16, flexShrink: 0 }}>
+          {bogoActive && cart.length > 0 && <SaleCallout appliedDiscount={appliedDiscount} style={{ marginBottom: 12 }} />}
           <div style={summaryRow}>
             <span style={{ color: T.soft }}>Subtotal</span>
             <span>${subtotal.toFixed(2)}</span>

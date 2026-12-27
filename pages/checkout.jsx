@@ -651,7 +651,9 @@ export default function CheckoutPage() {
       discountRequest.current = false;
       setCheckingDiscount(false);
     }
-    if (data.retainedCode) {
+    if (data.blockedByBogo) {
+      setDiscountMessage(data.message);
+    } else if (data.retainedCode) {
       if (data.fallback) setDiscountCode('');
       setDiscountMessage(data.retainedEqual ? 'Your current discount already gives you these savings.'
         : data.retainedFallback ? 'Kept your checkout promotion because it saves you more.'
