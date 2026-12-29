@@ -212,15 +212,6 @@ export default function AddressFields({
           </select>
         </div>
       )}
-
-      <input
-        placeholder="Phone (optional)"
-        value={value.phone}
-        onChange={set('phone')}
-        style={{ ...inputStyle, marginTop: fieldGap }}
-        autoComplete={`${section} tel`}
-        id={idPrefix ? `${idPrefix}-phone` : undefined}
-      />
     </>
   );
 }
