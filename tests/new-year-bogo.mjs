@@ -25,7 +25,9 @@ async function load(file) {
 const quoteMod=await load('lib/shopPayQuote.js'); await quoteMod.evaluate();
 const q=quoteMod.namespace.quoteShopPayCart;
 const promo=cache.get('lib/promos.js').namespace;
-const { BOGO_CODE, BOGO_NO_STACK, bogoDiscount, bogoIsActive } = promo;
+const { BOGO_CODE, BOGO_NO_STACK, BOGO_BANNER, BOGO_ANNOUNCEMENT, bogoDiscount, bogoIsActive } = promo;
+assert.equal(BOGO_ANNOUNCEMENT, 'Buy ONE, Get one 50% OFF • Automatic • Ends 1/4');
+assert.match(BOGO_BANNER, /No Additional Codes/);
 const cart = [{id:'grand-jar',quantity:1,price:0.01},{id:'original',quantity:1,price:0.01}];
 const valid=await q(cart);
 assert.equal(valid.subtotal,109); assert.equal(valid.discount,22.5); assert.equal(valid.total,86.5);

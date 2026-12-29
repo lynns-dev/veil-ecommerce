@@ -1,4 +1,4 @@
-import { activePromo, bogoIsActive, BOGO_BANNER } from '../lib/promos';
+import { activePromo, bogoIsActive, BOGO_ANNOUNCEMENT } from '../lib/promos';
 import React from 'react';
 import { T } from '../lib/theme';
 import { FREE_SHIPPING_LABEL } from '../lib/shipping';
@@ -29,7 +29,7 @@ export default function AnnouncementBar({ messages = DEFAULT_MESSAGES }) {
     const timer = setInterval(refreshPromo, 60_000);
     return () => clearInterval(timer);
   }, []);
-  messages = bogo ? [BOGO_BANNER] : promo?.code === 'JINGLE15' ? [promo.banner] : promo ? [promo.banner, ...messages.filter(message => !/code /i.test(message))] : messages;
+  messages = bogo ? [BOGO_ANNOUNCEMENT] : promo?.code === 'JINGLE15' ? [promo.banner] : promo ? [promo.banner, ...messages.filter(message => !/code /i.test(message))] : messages;
   const [index, setIndex] = React.useState(0);
 
   React.useEffect(() => {
@@ -41,7 +41,7 @@ export default function AnnouncementBar({ messages = DEFAULT_MESSAGES }) {
   if (messages.length === 0) return null;
 
   return (
-    <div style={bar}>
+    <div style={bogo ? { ...bar, textTransform: 'none' } : bar}>
       {/* aria-live so the rotation is announced to a screen reader rather
           than silently swapping text out from under it. */}
       <div className="announce-track" style={{ ...track, width: `${messages.length * 100}%`, transform: `translateX(-${(100 / messages.length) * (index % messages.length)}%)` }} aria-live="polite">
