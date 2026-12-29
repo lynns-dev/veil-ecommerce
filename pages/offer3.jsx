@@ -1,4 +1,4 @@
-import { bogoDiscount, BOGO_BANNER } from '../lib/promos';
+import { bogoDiscount, BOGO_ANNOUNCEMENT } from '../lib/promos';
 import StripeCheckoutButton from '../components/StripeCheckoutButton';
 const STRIPE_ONLY = process.env.NEXT_PUBLIC_STRIPE_CHECKOUT_ENABLED === 'true';
 import { activePromo } from '../lib/promos';
@@ -504,7 +504,7 @@ export default function Offer3Page() {
       </Head>
 
       {bogoActive && (
-        <div style={{ background: T.ink, color: T.white, textAlign: 'center', padding: '10px 16px', fontSize: 11, letterSpacing: '0.06em' }}>{BOGO_BANNER}</div>
+        <div style={{ background: T.ink, color: T.white, textAlign: 'center', padding: '10px 16px', fontSize: 11, letterSpacing: '0.06em' }}>{BOGO_ANNOUNCEMENT}</div>
       )}
       {discountApplied && !automaticBogo && (
         <div style={{ background: T.ink, color: T.white, textAlign: 'center', padding: '10px 16px', fontSize: 11, letterSpacing: '0.14em', textTransform: 'uppercase' }}>
