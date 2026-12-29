@@ -26,7 +26,7 @@ const kv = async ([cmd, key, value, ...args]) => {
   }
   return 'OK';
 };
-const context = vm.createContext({ console, URL, Date, Intl, process: { env }, fetch: async (_url, options) => ({ ok: true, json: async () => ({ result: await kv(JSON.parse(options.body)) }) }) });
+const context = vm.createContext({ console, URL, Date, Intl, performance, process: { env }, fetch: async (_url, options) => ({ ok: true, json: async () => ({ result: await kv(JSON.parse(options.body)) }) }) });
 const src = path => readFile(path, 'utf8').then(source => new vm.SourceTextModule(source, { context }));
 const mock = values => new vm.SyntheticModule(Object.keys(values), function () {
   for (const [key, value] of Object.entries(values)) this.setExport(key, value);
@@ -37,6 +37,8 @@ await wallet.evaluate();
 const { walletSessionFields, walletShipping, walletOrderContact, canConfirmWalletShipping } = wallet.namespace;
 
 assert.equal(walletShipping(addr, '555-0100').apt, 'Unit 2');
+assert.equal(walletShipping(addr).phone, '', 'shipping requires no phone');
+assert.equal(walletOrderContact({ customer_details: { email: 'buyer@example.test' }, collected_information: { shipping_details: addr } }).shipping.phone, '', 'wallet fulfillment accepts a missing phone');
 assert.equal(walletShipping(pr).state, 'PR');
 assert.equal(walletShipping({ ...pr, address: { ...pr.address, country: 'US' } }).state, 'PR');
 assert.equal(walletShipping({ ...pr, address: { ...pr.address, postal_code: '90001' } }), null);
@@ -65,7 +67,7 @@ const mocked = {
   ipFilter: mock({ isExcludedTraffic: () => false, isExcludedIp: () => false, isOutsideServiceArea: () => false }),
   journeys: mock({ visitorIdFrom: () => null }),
   stripeExperimentPurchase: mock({ snapshotExperimentAttribution: () => null, recordStripeExperimentPurchase: async () => {} }),
-  stripeServer: mock({ getStripe: stripe }), stripeCheckoutServer: mock({ getCheckoutStripe: stripe }),
+  stripeServer: mock({ getStripe: stripe }), stripeCheckoutServer: mock({ getCheckoutStripe: stripe, getMigrationStripe: stripe, getNewStripeCheckout: async () => ({ stripe: stripe(), route: 'legacy' }) }),
   products: mock({ BABYGIRL_PERFUME_ID: 'perfume', BABYGIRL_PERFUME_TEST_PRICE: 59, BABYGIRL_PRICE_TEST: 'babygirl-test' }),
   metaCapi: mock({ getBrowserContext: () => ({}) }),
   validateCheckout: mock({ validateCheckout: async body => {
@@ -90,7 +92,7 @@ const fulfill = await src('lib/stripeCheckout.js');
 await fulfill.link(link);
 await fulfill.evaluate();
 const start = async (body, requestOrigin = origin) => {
-  const res = { status(code) { this.code = code; return this; }, json(data) { this.data = data; return this; } };
+  const res = { setHeader() {}, status(code) { this.code = code; return this; }, json(data) { this.data = data; return this; } };
   await route.namespace.default({ method: 'POST', headers: { origin: requestOrigin }, body }, res);
   return res;
 };
@@ -104,7 +106,7 @@ assert.equal(first.ui_mode, 'elements');
 assert.equal(first.customer_email, undefined);
 assert.equal(first.line_items[0].price_data.unit_amount, 2800);
 assert.equal(first.shipping_options[0].shipping_rate_data.fixed_amount.amount, 500);
-assert.equal(first.phone_number_collection.enabled, true);
+assert.equal(first.phone_number_collection, undefined, 'do not request phone in express checkout');
 assert.deepEqual(Array.from(first.shipping_address_collection.allowed_countries), ['US', 'PR']);
 assert.equal(first.allowed_payment_method_types, undefined, 'express session follows Dashboard');
 assert.equal(first.payment_method_types, undefined);
@@ -181,3 +183,15 @@ await fulfill.namespace.completeStripeSession({ ...paidCard, customer_details: {
   collected_information: { shipping_details: pr } }, {});
 assert.equal(orders.find(order => order.id === 'pi_early_card').shipping.phone, phone.phone);
 console.log('PASS blank card checkout uses canonical total and keeps optional phone; paid card without valid delivery cannot fulfill.');
+
+// Complete a genuinely phone-free wallet session through the real fulfillment
+// adapter, while preserving the preceding regression for existing phone data.
+const noPhone = await start({ ...blankForm, checkoutFlow: 'express' });
+assert.equal(noPhone.code, 503, 'disabled express stays disabled');
+env.STRIPE_EXPRESS_EARLY_ENABLED = 'true';
+assert.equal((await start({ ...blankForm, checkoutFlow: 'express' })).code, 200);
+const fresh = created.at(-1).params;
+const phoneFreePaid = { ...paid, metadata: fresh.metadata, client_reference_id: fresh.client_reference_id, id: `cs_test_${created.length}`, payment_intent: 'pi_test_no_phone', customer_details: { email: 'wallet@example.test' } };
+assert.equal((await complete(phoneFreePaid, {})).orderId, 'pi_test_no_phone');
+assert.equal(orders.find(order => order.id === 'pi_test_no_phone').shipping.phone, '');
+console.log('PASS phone-free express session completes and records a valid delivery order.');

@@ -393,8 +393,8 @@ export default function Offer3Page() {
     const { email, shipping, product, quantity, grandTotal, shippingProtectionCost } = latestRef.current;
     const purchaseEventId = generateEventId();
     const items = [{ ...product, quantity }];
-    // The phone is often typed after the email field's blur already fired,
-    // so record both again here — /success's browser Purchase reads them.
+    // /success's browser Purchase reads the identity already provided by
+    // the shopper, including a phone when a saved wallet supplies it.
     rememberIdentity({ email, phone: shipping.phone });
 
     const res = await paymentFetch('/api/square-checkout', {
