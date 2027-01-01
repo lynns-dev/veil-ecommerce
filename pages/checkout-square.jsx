@@ -904,7 +904,7 @@ export default function CheckoutPage() {
                     type="email"
                     placeholder="Email"
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => { setEmail(e.target.value); rememberIdentity({email:''}); }}
                     onBlur={handleEmailBlur}
                     style={bigInput}
                     autoComplete="email"

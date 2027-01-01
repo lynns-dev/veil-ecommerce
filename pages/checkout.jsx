@@ -883,7 +883,7 @@ export default function CheckoutPage() {
             <fieldset disabled={submitting} style={{ padding: 0, border: 0, margin: 0, minWidth: 0 }}>
               <section aria-labelledby="checkout-contact">
                 <h1 id="checkout-contact" style={oneTitle} ref={stripeStepHeadingRef} tabIndex={-1}>Contact</h1>
-                <input type="email" placeholder="Email" aria-label="Email" value={email} onChange={(e) => setEmail(e.target.value)}
+                <input type="email" placeholder="Email" aria-label="Email" value={email} onChange={(e) => { setEmail(e.target.value); rememberIdentity({email:''}); }}
                   onBlur={handleEmailBlur} style={oneInput} autoComplete="email" required />
                 <label style={{ ...checkboxLabel, gap: 8 }}>
                   <input type="checkbox" checked={newsletter} onChange={(e) => setNewsletter(e.target.checked)} />

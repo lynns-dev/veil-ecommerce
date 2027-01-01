@@ -3,10 +3,11 @@
 // their experience.
 
 import { incrementEvent, logEvent, logVisitor } from '../../../lib/analyticsStore';
-import { sendCapiEvent, getRequestUserData } from '../../../lib/metaCapi';
+import { sendCapiEvent, getRequestUserData, getBrowserContext } from '../../../lib/metaCapi';
 import { isExcludedTraffic } from '../../../lib/ipFilter';
 import { recordJourneyStep, pageLabel, EVENT_LABELS, visitorIdFrom } from '../../../lib/journeys';
 import { fbcSetCookieHeader } from '../../../lib/metaClickId';
+import { activeGrant } from '../../../lib/metaConsentServer';
 
 const ALLOWED = ['pageview', 'addtocart', 'checkout_start', 'checkout_payment'];
 // Logged to the timestamped recent-events feed for the live-activity view.
@@ -53,7 +54,7 @@ export default async function handler(req, res) {
   // same value back in a response header is what lets it outlive Safari's
   // 24-hour/7-day cap on cookies written by JavaScript, so it is still there
   // when the shopper comes back to buy — see lib/metaClickId.js.
-  if (fbc) {
+  if (fbc && await activeGrant(getBrowserContext(req).consentGrant)) {
     const cookie = fbcSetCookieHeader(fbc, {
       hostname: req.headers.host,
       secure: String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() !== 'http',
@@ -99,9 +100,10 @@ export default async function handler(req, res) {
       }
 
       const capiEventName = CAPI_EVENT_NAMES[event];
-      if (capiEventName && eventId) {
+      if (capiEventName && eventId && getBrowserContext(req).consentGrant) {
         await sendCapiEvent({
           eventName: capiEventName,
+          consentGrant: getBrowserContext(req).consentGrant,
           eventId,
           eventSourceUrl: url,
           // email/phone ride along whenever the shopper has already given

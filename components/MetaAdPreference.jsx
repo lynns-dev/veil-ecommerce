@@ -1,0 +1,9 @@
+import React from 'react';
+import { browserAdsAllowed, browserPrivacySignal, updateAdsPreference } from '../lib/metaConsent';
+import { metaPreferenceRequiresReload } from '../lib/fbPixel';
+export default function MetaAdPreference() {
+  const [allowed,setAllowed]=React.useState(false),[blocked,setBlocked]=React.useState(false),[status,setStatus]=React.useState(''),[busy,setBusy]=React.useState(false);
+  React.useEffect(()=>{setAllowed(browserAdsAllowed());setBlocked(browserPrivacySignal());},[]);
+  const save=async value=>{setBusy(true);try{setAllowed(await updateAdsPreference(value));setStatus(value?(metaPreferenceRequiresReload()?'Advertising measurement enabled. Reload the page to apply.':'Advertising measurement enabled for future activity.'):'Advertising measurement disabled.');}catch(e){setAllowed(browserAdsAllowed());setStatus(e.message);}finally{setBusy(false);}};
+  return <section aria-label="Meta advertising preference"><p>Optional Meta advertising measurement is off unless you choose to allow it. When enabled, permitted site activity and hashed contact details you provide may be shared with Meta for matching and measuring ads. You can disable this at any time; checkout and first-party store analytics continue. Browser privacy signals take priority. Your choice expires after seven days. This control applies to Meta measurement; other integrations are described separately in our privacy policy.</p><p aria-live="polite">{blocked?'Your browser privacy signal disables Meta advertising measurement.':allowed?'Meta advertising measurement enabled.':'Meta advertising measurement disabled.'}</p><button type="button" disabled={busy||blocked||allowed} onClick={()=>save(true)}>Allow Meta advertising measurement</button> <button type="button" disabled={busy} onClick={()=>save(false)}>Do not allow</button><p role="status">{status}</p></section>;
+}

@@ -1,5 +1,6 @@
 import React from 'react';
 import PolicyLayout, { PolicySection } from '../components/PolicyLayout';
+import MetaAdPreference from '../components/MetaAdPreference';
 
 export default function PrivacyPolicy() {
   return (
@@ -40,6 +41,7 @@ export default function PrivacyPolicy() {
       </PolicySection>
 
       <PolicySection title="Analytics and advertising">
+        <MetaAdPreference />
         <p>We use the following third-party tools:</p>
         <ul style={list}>
           <li>

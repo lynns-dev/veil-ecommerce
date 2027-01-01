@@ -13,6 +13,7 @@ import { ensureVisitorCookie, getVisitSource } from '../lib/visitTracking';
 import SignupPopup from '../components/SignupPopup';
 import ShopAssistant from '../components/ShopAssistant';
 import AnnouncementBar from '../components/AnnouncementBar';
+import MetaFirstVisitPreference from '../components/MetaFirstVisitPreference';
 
 // The email/SMS signup popup (components/SignupPopup.jsx) is kept off
 // checkout/admin/the ad-funnel pages — those already have their own
@@ -248,6 +249,7 @@ export default function App({ Component, pageProps }) {
       <Tracking />
       {router.pathname.startsWith('/admin') && <AdminFonts />}
       {showAnnouncement && <AnnouncementBar />}
+      <MetaFirstVisitPreference pathname={router.pathname} />
       <div key={router.asPath} className="page-fade">
         <Component {...pageProps} />
       </div>

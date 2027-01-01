@@ -572,7 +572,7 @@ export default function Offer3Page() {
             <div style={sectionHead}>
               <h2 style={sectionTitle}>2. Shipping</h2>
             </div>
-            <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} onBlur={handleEmailBlur} style={{ ...input, marginBottom: 12 }} autoComplete="email" required />
+            <input type="email" placeholder="Email" value={email} onChange={(e) => { setEmail(e.target.value); rememberIdentity({email:''}); }} onBlur={handleEmailBlur} style={{ ...input, marginBottom: 12 }} autoComplete="email" required />
             <AddressFields value={shipping} onChange={setShipping} inputStyle={input} rowClass2="o3-row-2" />
           </section>
 

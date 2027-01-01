@@ -27,6 +27,7 @@ export default async function handler(req, res) {
     const order = orders.find((o) => o.id === orderId);
     if (!order) return res.status(404).json({ error: 'Order not found' });
     if (order.meta?.sent) return res.status(200).json({ order });
+    if (!order.meta?.browser?.consentGrant || order.meta.consentBlocked) return res.status(409).json({error:'No verified advertising permission for this historical order.'});
 
     const meta = await sendOrderPurchase(order, order.meta || backfillMetaRecord(order));
     const updated = await updateOrderStatus(orderId, { meta });
