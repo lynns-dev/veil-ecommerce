@@ -4,11 +4,10 @@ import MetaAdPreference from '../components/MetaAdPreference';
 
 export default function PrivacyPolicy() {
   return (
-    <PolicyLayout title="Privacy Policy" path="/privacy" updated="November 2026">
+    <PolicyLayout title="Privacy Policy" path="/privacy" updated="January 2027">
       <p>
         This policy explains what information VEIL ("we," "us") collects when you visit veilpuff.com or place an
-        order, how we use it, and the choices you have. By using this site, you agree to the collection and use of
-        information as described here.
+        order, how we use it, and the choices you have. Your optional advertising preference is separate from using this site or making a purchase.
       </p>
 
       <PolicySection title="Information we collect">
@@ -47,12 +46,9 @@ export default function PrivacyPolicy() {
           <li>
             <strong>Meta (Facebook/Instagram) Pixel and Conversions API</strong> — helps us measure ad performance
             and show relevant ads on Meta platforms. Meta receives events like page views, cart additions, and
-            purchases.
+            purchases when permitted. Hashed contact details (email, existing phone, name, city, state, postal code and country where available), an advertising session identifier, and permitted browser identifiers/IP/user agent may be shared for event matching. We do not send exact street addresses, payment details, or birthday information for ad measurement.
           </li>
-          <li>
-            <strong>Microsoft Clarity</strong> — session recording and heatmaps that help us understand how visitors
-            use the site, so we can fix confusing or broken flows.
-          </li>
+          <li>We retain first-party campaign attribution and store analytics independently of optional Meta measurement. Microsoft Clarity session recording and the Ryze analytics pixel are disabled.</li>
         </ul>
         <p style={{ marginTop: 12 }}>
           You can limit this tracking using your browser's privacy settings, ad blockers, or Meta's own ad
@@ -69,9 +65,7 @@ export default function PrivacyPolicy() {
 
       <PolicySection title="Sharing your information">
         <p>
-          We don't sell your personal information. We share it only with the service providers that help us run the
-          store — payment processors, shipping carriers, email/marketing tools, and the analytics providers listed
-          above — and only as needed for them to do that work, or when required by law.
+          We share information with providers needed to operate the store, including payments and shipping. When permitted, Meta advertising measurement may constitute sharing for cross-context behavioral advertising under applicable privacy laws. You may opt out using Privacy Choices above; Global Privacy Control and Do Not Track override advertising permission.
         </p>
       </PolicySection>
 

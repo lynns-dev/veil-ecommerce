@@ -1,3 +1,4 @@
+import { ensureAdsPreference } from '../lib/metaConsent';
 import React from 'react';
 import { useRouter } from 'next/router';
 import { acceptReturnMatch } from '../lib/identity';
@@ -12,6 +13,8 @@ export default function StripeReturn() {
     async function check() {
       try { const response = await fetch(`/api/stripe/status?session_id=${encodeURIComponent(router.query.session_id || '')}`, {headers:{'X-Veil-Checkout-Session':getSessionId()||''}}); const data = await response.json(); if (cancelled) return;
         if (response.ok && data.state === 'paid' && data.purchase) {
+          await ensureAdsPreference(true).catch(()=>false);
+          if(cancelled)return;
           acceptReturnMatch(data.metaMatch);
           try { sessionStorage.setItem('veil-purchase', JSON.stringify(data.purchase)); } catch { /* Storage must not block a paid order. */ }
            clearCheckoutProgress(); router.replace('/success'); return; }

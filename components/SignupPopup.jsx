@@ -1,3 +1,4 @@
+import MetaNotice from './MetaNotice';
 import { useActivePromo } from './SaleCallout';
 import React from 'react';
 import Link from 'next/link';
@@ -114,6 +115,7 @@ export default function SignupPopup({ enabled = true }) {
                 className="signup-input"
                 style={{ marginTop: 28 }}
               />
+                      <MetaNotice />
 
               <div style={{ display: 'flex', gap: 12, marginTop: 12 }}>
                 <div className="signup-input signup-cc" aria-label="Country code">+1</div>
@@ -138,7 +140,8 @@ export default function SignupPopup({ enabled = true }) {
               </button>
 
               <p className="signup-legal">
-                {SMS_DISCLOSURE} See our <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy Policy</Link>.
+                {SMS_DISCLOSURE} See our <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy Policy</Link>
+        <Link href="/privacy#privacy-choices">Privacy Choices / Do Not Sell or Share</Link>.
               </p>
             </form>
           )}

@@ -30,20 +30,7 @@ export default function Document() {
         `,
           }}
         />
-        {/* Microsoft Clarity session recording/heatmaps. */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-          (function(c,l,a,r,i,t,y){
-              c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-              t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-              y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-          })(window, document, "clarity", "script", "xupjhi6xju");
-        `,
-          }}
-        />
-        {/* Ryze Pixel — web analytics. */}
-        <script src="https://px.get-ryze.ai/px.js?key=rz_pk_a78be2ffd8bc875cb7bd97f725fee300" />
+        {/* Session replay and unverified third-party analytics are disabled. */}
       </Head>
       <body>
         <Main />

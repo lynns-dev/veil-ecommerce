@@ -1,3 +1,5 @@
+import { ensureAdsPreference } from '../lib/metaConsent';
+import MetaNotice from '../components/MetaNotice';
 import { bogoDiscount, BOGO_ANNOUNCEMENT } from '../lib/promos';
 import StripeCheckoutButton from '../components/StripeCheckoutButton';
 const STRIPE_ONLY = process.env.NEXT_PUBLIC_STRIPE_CHECKOUT_ENABLED === 'true';
@@ -20,7 +22,6 @@ import { fbTrack, generateEventId, refreshPixelIdentity } from '../lib/fbPixel';
 import { getIdentity, rememberIdentity } from '../lib/identity';
 import { getStoredAttribution } from '../lib/attribution';
 import { getSessionId } from '../lib/session';
-import { captureCheckoutEmail } from '../lib/emailPlatform';
 import { T, S } from '../lib/theme';
 import { renderAmazonPayButton } from '../lib/amazonPayClient';
 import AfterpayButton from '../components/AfterpayButton';
@@ -106,6 +107,8 @@ export default function Offer3Page() {
   const [selectedId, setSelectedId] = React.useState('original');
   const [quantity, setQuantity] = React.useState(1);
   const [email, setEmail] = React.useState('');
+  const currentEmailRef=React.useRef(email);currentEmailRef.current=email;
+  const capturedLeadRef=React.useRef(null);
   const [shipping, setShipping] = React.useState(EMPTY_ADDRESS);
   const [shippingProtection, setShippingProtection] = React.useState(false);
 
@@ -355,18 +358,17 @@ export default function Offer3Page() {
   // Same abandoned-checkout capture as /checkout — fires once the shopper
   // leaves the email field, so someone who lands here from an ad and
   // doesn't finish still ends up recorded somewhere, not lost entirely.
-  // Unlike /checkout, this page has no marketing-consent checkbox at all
-  // (single-product order-form design, minimal friction for ad traffic),
-  // so consent defaults to true here the same way the checkbox itself
-  // defaults to checked everywhere else on the site — revisit this if
-  // that sitewide default ever changes.
+  // This page has no marketing opt-in control; record valid checkout
+  // contact independently, never subscribe or enroll recovery implicitly.
   const handleEmailBlur = () => {
-    if (!email.trim()) return;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return;
     // Same as /checkout: remember it for ad matching and re-init the Pixel
     // so the rest of this visit's events carry it (lib/identity.js).
-    rememberIdentity({ email, phone: shipping.phone });
-    refreshPixelIdentity(process.env.NEXT_PUBLIC_META_PIXEL_ID);
+    ensureAdsPreference().then(allowed=>{if(allowed&&currentEmailRef.current===email){rememberIdentity({email});refreshPixelIdentity(process.env.NEXT_PUBLIC_META_PIXEL_ID);}}).catch(()=>{});
     const cartSnapshot = [{ id: product.id, name: product.name, quantity, price: product.price, images: product.images }];
+    const leadKey=email.trim().toLowerCase();
+    if(capturedLeadRef.current===leadKey)return;
+    capturedLeadRef.current=leadKey;
     fetch('/api/checkout-lead', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -378,8 +380,7 @@ export default function Offer3Page() {
         url: window.location.href,
       }),
       keepalive: true,
-    }).catch(() => {});
-    captureCheckoutEmail({ email, consent: true, cartValue: product.price * quantity, items: cartSnapshot });
+    }).then(r=>{if(!r.ok&&capturedLeadRef.current===leadKey)capturedLeadRef.current=null;}).catch(()=>{if(capturedLeadRef.current===leadKey)capturedLeadRef.current=null;});
   };
 
   // Shared by the card submit handler below and the Apple Pay/Google Pay
@@ -463,6 +464,7 @@ export default function Offer3Page() {
       setError('Enter your email to place your order.');
       return;
     }
+    handleEmailBlur();
     if (STRIPE_ONLY) return;
     if (!squareReady || !squareCardRef.current) {
       setError('Payment form is still loading — please wait a moment and try again.');
@@ -573,6 +575,7 @@ export default function Offer3Page() {
               <h2 style={sectionTitle}>2. Shipping</h2>
             </div>
             <input type="email" placeholder="Email" value={email} onChange={(e) => { setEmail(e.target.value); rememberIdentity({email:''}); }} onBlur={handleEmailBlur} style={{ ...input, marginBottom: 12 }} autoComplete="email" required />
+                      <MetaNotice />
             <AddressFields value={shipping} onChange={setShipping} inputStyle={input} rowClass2="o3-row-2" />
           </section>
 
@@ -767,6 +770,7 @@ export default function Offer3Page() {
       <div style={legalLinks}>
         <Link href="/terms">Terms &amp; Conditions</Link>
         <Link href="/privacy">Privacy Policy</Link>
+        <Link href="/privacy#privacy-choices">Privacy Choices / Do Not Sell or Share</Link>
         <Link href="/returns">Return Policy</Link>
         <Link href="/shipping">Shipping Policy</Link>
       </div>

@@ -1,3 +1,4 @@
+import { ensureAdsPreference } from '../lib/metaConsent';
 import React from 'react';
 import Link from 'next/link';
 import Header from '../components/Header';
@@ -22,7 +23,7 @@ export default function SuccessPage() {
     try {
       const purchase = JSON.parse(raw);
       trackExpStep('purchased', { subtotal: Number(purchase.amount) || 0 });
-      trackVerifiedPurchase(purchase);
+      ensureAdsPreference(true).then(allowed=>{if(allowed)trackVerifiedPurchase(purchase);}).catch(()=>{});
     } catch {
       // malformed sessionStorage value — nothing to track
     }
