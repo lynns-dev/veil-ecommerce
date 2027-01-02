@@ -1,3 +1,5 @@
+import { ensureAdsPreference } from '../lib/metaConsent';
+import MetaNotice from '../components/MetaNotice';
 import SaleCallout from '../components/SaleCallout';
 import { paymentFetch } from '../lib/paymentFetch';
 import React from 'react';
@@ -319,7 +321,9 @@ export default function CheckoutPage({ qbEnvironment }) {
 
   // Contact + delivery
   const [email, setEmail] = React.useState(savedProgress?.email ?? '');
-  const [newsletter, setNewsletter] = React.useState(savedProgress?.newsletter ?? true);
+  const currentEmailRef=React.useRef(email);currentEmailRef.current=email;
+  const capturedLeadRef=React.useRef(null);
+  const [newsletter, setNewsletter] = React.useState(savedProgress?.newsletterOptIn === true);
   const [shipping, setShipping] = React.useState(savedProgress?.shipping ?? EMPTY_ADDRESS);
 
   // Payment — raw card fields (no third-party SDK/iframe); tokenized
@@ -345,7 +349,7 @@ export default function CheckoutPage({ qbEnvironment }) {
   // the same step with the address/email already filled in, rather than
   // bouncing back to a blank Step 1. Cleared on successful order below.
   React.useEffect(() => {
-    saveCheckoutProgress({ step, email, newsletter, shipping });
+    saveCheckoutProgress({ step, email, newsletterOptIn: newsletter, shipping });
   }, [step, email, newsletter, shipping]);
 
   // Historical funnel counter (admin's Today's funnel card) — reaching
@@ -449,13 +453,19 @@ export default function CheckoutPage({ qbEnvironment }) {
     cart, codeDiscountAmount, shippingCost, discountedTotal,
   });
 
+  const handleMarketingChange = e => {
+    const checked=e.target.checked;setNewsletter(checked);
+    if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) captureCheckoutEmail({email,consent:checked,withdrawCheckout:!checked,cartValue:total,items:cart});
+  };
   const handleEmailBlur = () => {
-    if (!email.trim()) return;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return;
     // Remember it for ad matching, and re-init the Pixel so the rest of
     // this visit's events carry it rather than waiting for the next page
     // load (lib/identity.js, lib/fbPixel.js).
-    rememberIdentity({ email, phone: shipping.phone });
-    refreshPixelIdentity(process.env.NEXT_PUBLIC_META_PIXEL_ID);
+    ensureAdsPreference().then(allowed=>{if(allowed&&currentEmailRef.current===email){rememberIdentity({email});refreshPixelIdentity(process.env.NEXT_PUBLIC_META_PIXEL_ID);}}).catch(()=>{});
+    const leadKey=email.trim().toLowerCase();
+    if(capturedLeadRef.current===leadKey)return;
+    capturedLeadRef.current=leadKey;
     fetch('/api/checkout-lead', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -467,11 +477,9 @@ export default function CheckoutPage({ qbEnvironment }) {
         url: window.location.href,
       }),
       keepalive: true,
-    }).catch(() => {});
+    }).then(r=>{if(!r.ok&&capturedLeadRef.current===leadKey)capturedLeadRef.current=null;}).catch(()=>{if(capturedLeadRef.current===leadKey)capturedLeadRef.current=null;});
     // Separately, import into the email platform's subscriber list —
-    // consent is whatever the "Email me with news and offers" checkbox
-    // above is currently set to (defaults checked); unchecked, the email
-    // app's own checkout-capture route no-ops rather than subscribing them.
+    // Contact storage independent from optional unchecked marketing checkbox.
     captureCheckoutEmail({ email, consent: newsletter, cartValue: total, items: cart });
   };
 
@@ -540,6 +548,7 @@ export default function CheckoutPage({ qbEnvironment }) {
     setError('');
 
     if (step === 1) {
+      handleEmailBlur();
       // City/State are normally filled in from the ZIP rather than typed
       // (components/AddressFields.jsx), so native `required` can't vouch
       // for them — they aren't in the DOM while the lookup is holding
@@ -635,6 +644,7 @@ export default function CheckoutPage({ qbEnvironment }) {
         <div style={{ ...S.wrap, display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 64 }}>
           <Link href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none' }}>
             <img src="/images/veil-logo-black.png" alt="VEIL" style={{ height: 24, width: 'auto' }} />
+                      <MetaNotice />
           </Link>
           <div style={secureBadge}>
             <LockIcon style={{ color: T.soft }} />
@@ -791,14 +801,15 @@ export default function CheckoutPage({ qbEnvironment }) {
                     type="email"
                     placeholder="Email"
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => { setEmail(e.target.value); rememberIdentity({email:''}); }}
                     onBlur={handleEmailBlur}
                     style={bigInput}
                     autoComplete="email"
                     required
                   />
+                      <MetaNotice />
                   <label style={checkboxLabel}>
-                    <input type="checkbox" checked={newsletter} onChange={(e) => setNewsletter(e.target.checked)} />
+                    <input type="checkbox" checked={newsletter} onChange={handleMarketingChange} />
                     Email me with news and offers
                   </label>
                 </div>
@@ -1019,6 +1030,7 @@ export default function CheckoutPage({ qbEnvironment }) {
       <div style={legalLinks}>
         <Link href="/terms">Terms & Conditions</Link>
         <Link href="/privacy">Privacy Policy</Link>
+        <Link href="/privacy#privacy-choices">Privacy Choices / Do Not Sell or Share</Link>
         <Link href="/returns">Return Policy</Link>
         <Link href="/shipping">Shipping Policy</Link>
       </div>

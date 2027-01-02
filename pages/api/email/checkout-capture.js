@@ -4,7 +4,7 @@
 // email is itself a marketing send. Called by lib/emailPlatform.js's
 // captureCheckoutEmail from this store's own checkout pages.
 
-import { addSubscriberManually, recordCheckoutStarted } from '../../../lib/email/subscribersStore';
+import { addSubscriberManually, recordCheckoutStarted, cancelCheckoutConsent } from '../../../lib/email/subscribersStore';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_ITEMS = 25;
@@ -27,12 +27,12 @@ export default async function handler(req, res) {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ error: 'Method not allowed' });
   }
-  const { email, consent, cartValue, items } = req.body || {};
+  const { email, consent, withdrawCheckout, cartValue, items } = req.body || {};
   if (!email || !EMAIL_RE.test(String(email).trim())) return res.status(400).json({ error: 'Invalid email.' });
-  if (!consent) return res.status(200).json({ ok: true, skipped: 'no consent' });
-
   try {
-    await addSubscriberManually(email, 'checkout').catch((err) => console.error('Subscriber add failed (checkout):', err.message));
+    if(consent!==true){if(withdrawCheckout===true)await cancelCheckoutConsent(email);return res.status(200).json({ok:true,skipped:'no consent'});}
+    const subscriber=await addSubscriberManually(email,'checkout',{preserveUnsubscribed:true});
+    if(subscriber?.status!=='subscribed')return res.status(200).json({ok:true,skipped:'not subscribed'});
     await recordCheckoutStarted(email, Number(cartValue) || 0, sanitizeItems(items));
     return res.status(200).json({ ok: true });
   } catch (err) {

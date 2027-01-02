@@ -4,6 +4,7 @@ import { useCart } from '../lib/useCart';
 import { getSessionId } from '../lib/session';
 import { getStoredAttribution } from '../lib/attribution';
 import { clearCheckoutProgress } from '../lib/checkoutProgress';
+import { clearIdentity } from '../lib/identity';
 
 const SDK_URL = 'https://cdn.shopify.com/shopifycloud/shop-js/shop-pay-payment-request.js';
 const RECOVERY_KEY = 'shop-pay-wallet-recovery';
@@ -74,6 +75,7 @@ export default function ShopPayWallet({ email, shippingCost, grandTotal, purchas
           completed = true; clearInterval(interval); session?.close(); busy(false);
           sessionStorage.removeItem(RECOVERY_KEY);
           if (result.purchase.test) { setMessage('Shop Pay test payment verified. No live order was recorded.'); return; }
+          clearIdentity();
           sessionStorage.setItem(purchaseKey, JSON.stringify(result.purchase));
           clearCheckoutProgress();
           await callbacks.current.router.push('/success');

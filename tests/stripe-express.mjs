@@ -70,6 +70,7 @@ const mocked = {
   stripeServer: mock({ getStripe: stripe }), stripeCheckoutServer: mock({ getCheckoutStripe: stripe, getMigrationStripe: stripe, getNewStripeCheckout: async () => ({ stripe: stripe(), route: 'legacy' }) }),
   products: mock({ BABYGIRL_PERFUME_ID: 'perfume', BABYGIRL_PERFUME_TEST_PRICE: 59, BABYGIRL_PRICE_TEST: 'babygirl-test' }),
   metaCapi: mock({ getBrowserContext: () => ({}) }),
+  metaReturnIdentity: mock({ verifiedReturnMatch: async () => null }),
   validateCheckout: mock({ validateCheckout: async body => {
     if (body.checkoutFlow === 'express') assert.equal(body.shipping, undefined);
     if (body.amount !== 33) throw new Error('Order total changed');

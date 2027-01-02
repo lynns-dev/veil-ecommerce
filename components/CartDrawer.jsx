@@ -184,23 +184,7 @@ export default function CartDrawer({
           return data.session;
         },
         onComplete: () => {
-          // Optimistic, best-effort UX only — the order that actually lands
-          // in this site's own ledger/admin comes from the Shopify webhook
-          // (pages/api/shop-pay/webhook.js), which is the one thing
-          // guaranteed to see every completed order even if this event
-          // never fires (Shopify's own guidance: the shopper can close the
-          // tab or lose their connection right after paying). Firing the
-          // pixel here with the same eventId the webhook's server-side CAPI
-          // call will use is what lets Meta dedupe the pair, same as every
-          // other payment method on this site.
-          const { cart: items, grandTotal: amount } = latestRef.current;
-          fbTrack('Purchase', {
-            content_ids: items.map((i) => i.id),
-            content_type: 'product',
-            contents: items.map((i) => ({ id: i.id, quantity: i.quantity, item_price: i.price })),
-            value: amount,
-            currency: 'USD',
-          }, shopPayEventIdRef.current);
+          // Only verified paid orders are sent by Shopify's authenticated webhook.
           onClose?.();
           router.push('/success');
           clear?.();

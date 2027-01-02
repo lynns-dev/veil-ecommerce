@@ -18,6 +18,7 @@ export default async function handler(req, res) {
   }
 
   const { email, phone, cart, source, sessionId, url, status } = req.body || {};
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email||'').trim())||String(email||'').trim().length>254)return res.status(400).end();
   try {
     await recordLead({
       email,
@@ -29,7 +30,7 @@ export default async function handler(req, res) {
       ...(ALLOWED_STATUSES.includes(status) ? { status } : {}),
     });
   } catch (err) {
-    console.error('Lead capture failed:', err);
+    return res.status(503).end();
   }
 
   return res.status(204).end();

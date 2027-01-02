@@ -1,0 +1,11 @@
+# Meta advertising privacy policy controls
+The server-only variable META_ADS_US_OPT_OUT_REGIONS defaults to empty/off. Configure only after legal review: comma-separated state codes or explicit ALL_US. With ALL_US trusted US country permits the regional default even without a state header; missing or non-US country is never inferred. No banner. Explicit opt-in via Privacy Choices where required. GPC/DNT/opt-out override. Opaque, revocable, 7-day grant; opt-out persists one year. Regional proof is not explicit consent. Production-only canonical domains and server runtime; no preview vendor events. Existing first-party analytics and checkout remain independent. Clarity replay and unverified Ryze tracking disabled. No production configuration authorized by this source.
+ 
+## Checkout contact and email recovery
+Record valid checkout contact on blur or valid submission, no keystroke transmission or mandatory checkbox. Existing optional marketing checkbox defaults off; consent-gated recovery starts once explicitly enrolled (default 30 minutes and 24 hours, cron 15 minutes). Suppression/unsubscribe and converted orders honored. Disable blind lead auto-import and automatic paid-order newsletter enrollment. Transactional shipment messages unchanged; marketing-toned post-purchase flow only eligible existing subscribers. Offer3 no implied enrollment. Separate US recovery-only opt-out policy would require different review and configuration; never reuse Meta permission for email.
+
+## Paid purchase match fields
+https://developers.facebook.com/documentation/ads-commerce/conversions-api/parameters/customer-information-parameters
+https://vercel.com/docs/headers/request-headers
+
+Eligible confirmed paid Purchase: SHA256 normalized email, already valid phone, unambiguous names, city, state, ZIP first five and country when coherent domestic shipping contact. Raw valid original browser fbc/fbp/IP/UA. Existing opaque tab session external_id; no reliable cross-provider first-party customer ID exists; do not use unsubscribe token, visitor ID, subscription-only processor ID or order ID as a stand-in. No new data, exact street, payment, birthday, partial form, or historical unknown-consent replay. Presence-only diagnostics. Preserve event_id and original event time/value/currency/order/products/source URL.

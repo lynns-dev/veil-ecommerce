@@ -1,3 +1,4 @@
+import { ensureAdsPreference } from '../../lib/metaConsent';
 import React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -124,13 +125,15 @@ export default function ProductPage({ product }) {
 
   React.useEffect(() => {
     if (!product) return;
-    fbTrack('ViewContent', {
+    let cancelled=false;
+    ensureAdsPreference().then(allowed=>{if(allowed&&!cancelled)fbTrack('ViewContent', {
       content_ids: [product.id],
       content_name: product.name,
       content_type: 'product',
       value: product.price,
       currency: 'USD',
-    });
+    });}).catch(()=>{});
+    return ()=>{cancelled=true;};
   }, [product]);
 
   const handleReviewSubmit = async (e) => {
